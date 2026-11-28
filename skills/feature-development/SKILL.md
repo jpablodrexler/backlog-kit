@@ -166,6 +166,8 @@ Also append, unchanged, to every one of those subagent prompts:
 
 > **Hand-back.** Your hand-back is the final text of your response, ending with exactly the signal line(s) this prompt asks for. Do not send it as a message through a messaging or hand-back tool, and never send placeholder text: the orchestrator reads only your final response, and a response without its signal is treated as blocked.
 
+> **Shell hygiene.** Never start an interpreter that reads its script from standard input (`python -`, `node -`) without piping a script into it: write the script to a file and run it by path. A command like that can spin on a CPU core long after you have handed back.
+
 ---
 
 ## Final Summary
@@ -244,6 +246,7 @@ If `--commit` was not passed, say plainly that nothing was committed and that th
 
 **Reviews**
 - **Long runs belong to the orchestrator.** The test suites (Phase 3), the end-to-end suite when it is long (Phase 4) and the build (Phase 5) are started, watched and stopped by the orchestrator under `reference/long-runs.md`: a progress monitor from the start, chunks with a timeout and a log file, the whole process tree ended on a timeout. A subagent may fix one named failing test; it never owns a run, and its "waiting on background work" message is not a result.
+- **After every subagent hands back, look for what it left running.** The orchestrator lists the processes started during that subagent's run and reports any it did not start itself (PID, parent PID, start time, CPU time, command line); it never ends one without the user's say-so (`reference/long-runs.md`, section 7). A hand-back does not mean its shell has exited.
 - **The reviews are never run inside the implementation subagent.** Phase 2R runs each in its own subagent. The orchestrator, not Subagent 2, decides which conditional reviews apply (from its own `git status --porcelain`) and verifies each report file and its checkboxes before accepting a signal (`reference/review-gate.md`, G6). A skip is recorded with the orchestrator's reason; a review signal without its report is treated as `BLOCKED`.
 - **Phase 2R uses each reviewer's Review workflow, scoped to the change, never its interactive Fix workflow and never a full-codebase sweep.** The Fix workflow asks the user which finding to work on next and does not fit an unattended subagent;
   a full sweep splits `code-reviewer` into one report per layer. The review subagent fixes findings itself and updates the report's checkboxes directly.
