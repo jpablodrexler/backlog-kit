@@ -44,6 +44,17 @@ With the default chunk size a chunk is already a single spec file, so rerun that
 - When a local container runtime or database stack was started for an earlier tier, stop it once that tier is done and before the browser tiers, and say that you did.
 - If the test runner has options that cut its memory use (a lighter browser, fewer results kept in memory), take them from the project's docs or ask once. Never hardcode them in a command the project did not choose.
 
-## 7. What to record
+## 7. After a subagent hands back
+
+A subagent can finish and leave a process behind: a shell it started, an interpreter waiting on stdin, a test runner. The orchestrator's tools show the subagent as done while the process keeps using CPU and memory, and the host may show "waiting on 1 shell" for hours. Nothing else looks for it, so the orchestrator does, after **every** subagent hands back (this applies to every phase, not only the ones that run tests):
+
+- List the processes started since that subagent began (the interpreters, shells, test runners and browsers the project uses), by start time. Use the system's own process listing; this file does not name a command because it differs per system.
+- For each one still running that the orchestrator did not start itself, report its PID, parent PID, start time, CPU time and command line. A process that is still using CPU long after the hand-back is the one to name first.
+- **Report only.** Do not end it without the user's say-so, and when the user agrees end it by PID and process tree, never by name (stopping a name can close the user's own windows). If the host denies the stop, give the user the command to run.
+- Nothing found is one line in the working notes, not a question to the user.
+
+Subagent prompts also carry a line against the usual cause: a command that starts an interpreter reading its script from standard input (`python -`, `node -`) with no script piped into it. On some systems it never sees the end of the input and spins; write the script to a file and pass the path instead.
+
+## 8. What to record
 
 For the Final Summary: how the run was split, any chunk that timed out or crashed and how it was rerun, any file that was skipped and by whose decision, and what was not run at all. A skipped part is a deviation to name, never a pass.

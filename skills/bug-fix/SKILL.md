@@ -140,6 +140,8 @@ Also append, unchanged, to every one of those subagent prompts:
 
 > **Hand-back.** Your hand-back is the final text of your response, ending with exactly the signal line(s) this prompt asks for. Do not send it as a message through a messaging or hand-back tool, and never send placeholder text: the orchestrator reads only your final response, and a response without its signal is treated as blocked.
 
+> **Shell hygiene.** Never start an interpreter that reads its script from standard input (`python -`, `node -`) without piping a script into it: write the script to a file and run it by path. A command like that can spin on a CPU core long after you have handed back.
+
 ---
 
 ## Phase reference index
@@ -246,6 +248,7 @@ If no commit was requested: nothing was committed. The fix (and its regression t
   row, the test file) and tell the user; whether to accept that evidence in
   place of the signal or to re-run the phase is the user's decision.
 - **Long runs belong to the orchestrator.** The test suites (Phase 3), the end-to-end suite when it is long (Phase 4) and the build (Phase 5) are started, watched and stopped by the orchestrator under `reference/long-runs.md`: a progress monitor from the start, chunks with a timeout and a log file, the whole process tree ended on a timeout. A subagent may fix one named failing test; it never owns a run, and its "waiting on background work" message is not a result.
+- **After every subagent hands back, look for what it left running.** The orchestrator lists the processes started during that subagent's run and reports any it did not start itself (PID, parent PID, start time, CPU time, command line); it never ends one without the user's say-so (`reference/long-runs.md`, section 7). A hand-back does not mean its shell has exited.
 - **The reviews are never run inside the fix subagent.** Phase 2R runs each in its own subagent; the orchestrator decides which conditional reviews apply (from its own `git status --porcelain`) and verifies each report file and its checkboxes before accepting a signal (`reference/review-gate.md`, G6).
 - **`code-reviewer` (and the DB/security reviewers when they run) always uses its
   Review workflow, scoped to `CHANGED_FILES`, never the interactive Fix

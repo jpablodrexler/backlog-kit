@@ -459,6 +459,18 @@ class LongRuns(unittest.TestCase):
                 self.assertIn("run by the orchestrator", phase3)
                 self.assertNotIn("Subagent 3", phase3)
 
+    def test_the_orchestrator_looks_for_what_a_subagent_left_running(self):
+        text = " ".join((KIT / "shared/long-runs.md").read_text(encoding="utf-8").split())
+        self.assertIn("## 7. After a subagent hands back", text)
+        self.assertIn("after **every** subagent hands back", text)
+        self.assertIn("**Report only.**", text)
+        for rel in ("skills/bug-fix", "skills/feature-development"):
+            with self.subTest(skill=rel):
+                skill = " ".join((KIT / rel / "SKILL.md").read_text(encoding="utf-8").split())
+                self.assertIn("After every subagent hands back, look for what it left running", skill)
+                self.assertIn("**Shell hygiene.**", skill)
+                self.assertIn("(`python -`, `node -`)", skill)
+
     def test_the_review_gate_checks_content_and_allows_an_inline_run(self):
         gate = " ".join((KIT / "shared/review-gate.md").read_text(encoding="utf-8").split())
         self.assertIn("The stamp alone proves nothing", gate)

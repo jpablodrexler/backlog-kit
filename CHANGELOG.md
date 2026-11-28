@@ -2,6 +2,9 @@
 
 Versions follow the plugin version in `.claude-plugin/plugin.json`. Design notes behind each change are in [DESIGN.md](DESIGN.md).
 
+## Unreleased
+- **The orchestrator looks for what a subagent left running (`shared/long-runs.md` section 7):** after every subagent hands back, in every phase, it lists the processes started during that run and reports any it did not start itself (PID, parent PID, start time, CPU time, command line). It only reports: ending one needs the user's say-so, by PID and process tree, never by name. Motivated by a spec-proof subagent that left a shell and a `python -` spinning on one core for about 86 CPU-minutes while the host showed "waiting on 1 shell". Subagent prompts also get a "Shell hygiene" line against an interpreter that reads its script from standard input with nothing piped into it. Vendored into `feature-development` and `bug-fix`; the old section 7 ("What to record") is now section 8.
+
 ## 0.12.1
 - **The default chunk size of a test run is 1 spec file (`shared/long-runs.md`):** a suite is split into one chunk per spec (test) file, run one at a time, each in a fresh process. It is a default, not a fixed size: machines differ and change over time, so a size the user sets (several files, a folder) is used instead. A chunk that crashes or times out is rerun once in a fresh process; a larger chunk is rerun one file at a time, and a file that fails twice is named. Vendored into `feature-development` and `bug-fix`.
 
