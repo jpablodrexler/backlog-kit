@@ -4,7 +4,7 @@ How the kit is put together and why. The history of each release is in [CHANGELO
 
 ## Goal
 
-A small set of skills that takes a feature or a bug from idea to a verified, archived result, keeps the backlog as markdown files, follows git-flow, and works on a small project without writing guides or configuration. If a project does not fit, the skills are plain markdown to fork or copy and edit.
+A small set of skills that takes a feature or a bug from idea to a verified, archived result, keeps the backlog as markdown files, follows git-flow, and works on a small project without writing guides or configuration. It is a supervised pipeline, not an autonomous factory: every run starts from a request in a Claude Code session, and the result is left for the user to review. If a project does not fit, the skills are plain markdown to fork or copy and edit.
 
 ## Shape
 
