@@ -49,6 +49,12 @@ It doubles as a worked example, so you can see what the files look like before i
 - **Alongside OpenSpec:** the kit does not replace it. If the repo has an `openspec/` folder, the spec comes from there. Otherwise the feature brief is the spec.
 - **Not a project-management suite:** there are no boards, assignees or notifications. It fits one person, or a small team that is already working in git.
 
+## What this is, and what it isn't
+
+It is a supervised delivery pipeline inside Claude Code: it plans, builds, reviews, proves and archives one item at a time, and you review the result. Think of it as a small software factory for one developer or a small team, with you at the end of the line.
+
+It is not an autonomous factory. There is no daemon, queue or scheduler, and nothing is triggered from CI. Every run starts from a request you make in a Claude Code session. The batch runners (`features-batch-development`, `bugs-batch-fix`) can work through several items while you are away, but they still run each item through the same gates, check in when a blocker needs a human decision, and leave the result uncommitted unless you ask.
+
 ## The core skills
 
 | Skill | What it does |
