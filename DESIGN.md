@@ -4,12 +4,12 @@ How the kit is put together and why. The history of each release is in [CHANGELO
 
 ## Goal
 
-A small set of skills that takes a feature or a bug from idea to a verified, archived result, keeps the backlog as markdown files, follows git-flow, and works on a small project without writing guides or configuration. If a project does not fit, the skills are plain markdown to fork or copy and edit.
+A small set of skills that takes a feature or a bug from idea to a verified, archived result, keeps the backlog as markdown files, follows git-flow, and works on a small project without writing guides or configuration. It is a supervised pipeline, not an autonomous factory: every run starts from a request in a Claude Code session, and the result is left for the user to review. If a project does not fit, the skills are plain markdown to fork or copy and edit.
 
 ## Shape
 
-- **Core (`skills/`, 18 skills):** planning (`feature-plan`, `features-next`, `features-status`, `features-archive`, `bug-report`, `bugs-next`, `bugs-status`, `bugs-archive`), `backlog-report`, `backlog-forecast`, `backlog-cycle`, `bugs-triage`, `features-triage`, `backlog-import`, `decision-record`, the two pipelines (`feature-development`, `bug-fix`) and `gitflow`.
-- **Extras (`extras/`, 10 skills):** the reviewers, `docs-sync`, `dependency-upgrade`, `spec-compliance-check` and the two batch runners. Installed on request (`tools/install.py --extras`).
+- **Core (`skills/`):** planning (`feature-plan`, `features-next`, `features-status`, `features-archive`, `bug-report`, `bugs-next`, `bugs-status`, `bugs-archive`), `backlog-report`, `backlog-forecast`, `backlog-cycle`, `bugs-triage`, `features-triage`, `backlog-import`, `decision-record`, the two pipelines (`feature-development`, `bug-fix`) and `gitflow`.
+- **Extras (`extras/`):** the reviewers, `docs-sync`, `dependency-upgrade`, `spec-compliance-check` and the two batch runners. Installed on request (`tools/install.py --extras`).
 - **Scripts (`lib/`, `skills/*/scripts`):** ranking, status counts, table checks and ids. Mechanics are code; judgment is Claude. They are read-only and standard library only. `lib/` is the single source and `tools/vendor.py` copies it into each skill so every skill works installed alone.
 - **Personal brain (`personal-brain/`, 1 skill):** outside the kit on purpose. It serves one person's long-term memory, not a project's backlog: it installs per user (`~/.claude/skills`), keeps its data outside every repo (`$BRAIN_DIR`, OneDrive on Windows, else `~/brain`), and has its own installer and tests. Notes are markdown with a `title` and `summary` front matter; `brain.py` searches and indexes them (keyword scoring, accent-insensitive) and Claude does the writing. It keeps the no-commit promise. Auto-save is an opt-in `SessionEnd` hook that starts a detached headless `claude -p` with a narrow tool allowlist and a recursion guard.
 - **State:** markdown. `<backlog>/features-planned.md`, `features-implemented.md`, `bugs-open.md`, `bugs-fixed.md`, one brief per item under `features/` and `bugs/`. No database, no service.
