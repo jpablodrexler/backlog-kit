@@ -8,10 +8,6 @@
 - **Build it:** one request takes an item from branch to implementation, review, tests, spec check and archive, with each phase in its own subagent.
 - **Keep control:** the result stays uncommitted on a branch for you to review. There is no server, database or config to set up.
 
-<!-- Demo GIF: record it (see the storyboard in the PR/notes), save as docs/demo.gif, then uncomment:
-![A terminal session: planning a feature, developing it through the review gate, and ending with uncommitted changes on a feature branch.](docs/demo.gif)
--->
-
 [Quick start](#quick-start) · [How it compares](#why-this-and-not-something-else) · [The loop](#the-loop) · [In use](#in-use)
 
 ## Quick start
@@ -20,8 +16,6 @@
 /plugin marketplace add jpablodrexler/backlog-kit
 /plugin install backlog-kit@backlog-kit
 ```
-
-A small set of [Claude Code](https://claude.com/claude-code) skills that take a feature (or a bug) from idea to a verified, archived result: features and bugs live as markdown tables plus one brief per item under `docs/backlog/`, and the work follows git-flow branches.
 
 Then just talk to Claude:
 
@@ -33,13 +27,13 @@ Then just talk to Claude:
 - "Develop the next feature" / "Fix BUG-004" → `feature-development` / `bug-fix`.
 - "Finish the feature, open the PR" → `gitflow`. After merging: "clean up the branches".
 
-That is all the setup there is. Backlog files are created on first use in `docs/backlog/`.
+That is all the setup there is. Backlog files are created on first use in `docs/backlog/`, and the work follows git-flow branches.
 
 ## In use
 
 The kit was extracted from two of its author's projects and runs on both. One of them is public: [jp-photo-manager](https://github.com/jpablodrexler/jp-photo-manager), a photo-management suite with a WPF desktop app and a Java/Spring Boot + Angular web app. The web app's backlog is run with these skills. They grew out of that project's own workflow skills, which it replaced with the kit's on 2026-10-14 ([decision 0001](https://github.com/jpablodrexler/jp-photo-manager/blob/develop/JPPhotoManagerWeb/docs/decisions/0001-replace-workflow-skills-with-backlog-kit.md)) and has updated to each release since.
 
-As of November 2026, on its `develop` branch, the backlog holds 82 features (49 implemented, 33 planned, 107 story points still to do) and 8 open bugs, counted by `features-status` and `bugs-status`.
+A snapshot from November 2026 (`develop` branch, counted by `features-status` and `bugs-status`): 82 features (49 implemented, 33 planned, 107 story points still to do) and 8 open bugs. The links below show the current state.
 
 It doubles as a worked example, so you can see what the files look like before installing anything:
 
@@ -55,7 +49,7 @@ It doubles as a worked example, so you can see what the files look like before i
 - **Alongside OpenSpec:** the kit does not replace it. If the repo has an `openspec/` folder, the spec comes from there. Otherwise the feature brief is the spec.
 - **Not a project-management suite:** there are no boards, assignees or notifications. It fits one person, or a small team that is already working in git.
 
-## The core (18 skills)
+## The core skills
 
 | Skill | What it does |
 | --- | --- |
