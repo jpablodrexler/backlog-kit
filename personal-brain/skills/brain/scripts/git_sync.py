@@ -9,7 +9,8 @@ import socket
 import subprocess
 from datetime import datetime
 
-IGNORE = (".autosave.log",)
+# the auto-save log travels with the notes; "union" keeps both PCs' lines instead of conflicting
+ATTRIBUTES = ("* text=auto eol=lf", "autosave.log merge=union")
 TIMEOUT = 20
 
 
@@ -46,12 +47,11 @@ def enable(root, remote=None):
     if remote:
         have = "origin" in git(root, "remote").stdout.split()
         git(root, "remote", "set-url" if have else "add", "origin", remote)
-    for name, lines in ((".gitignore", IGNORE), (".gitattributes", ("* text=auto eol=lf",))):
-        f = root / name
-        old = f.read_text(encoding="utf-8").splitlines() if f.is_file() else []
-        new = [l for l in lines if l not in old]
-        if new:
-            f.write_text("\n".join(old + new) + "\n", encoding="utf-8")
+    f = root / ".gitattributes"
+    old = f.read_text(encoding="utf-8").splitlines() if f.is_file() else []
+    new = [l for l in ATTRIBUTES if l not in old]
+    if new:
+        f.write_text("\n".join(old + new) + "\n", encoding="utf-8")
     git(root, "config", "--local", "brain.sync", "true")
 
 

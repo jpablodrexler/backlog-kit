@@ -63,7 +63,7 @@ When a session ends, `scripts/session_end.py` reads the transcript (only what yo
 Things to know:
 - It needs the `claude` CLI on your PATH and uses your usage like any other `claude -p` call. `BRAIN_AUTOSAVE_MODEL=haiku` makes it cheaper.
 - The session text is sent to the model to summarise it, as in any session. The prompt forbids saving credentials, but read the journal now and then.
-- Progress and failures go to `<brain>/.autosave.log`.
+- Progress and failures go to `<brain>/autosave.log` (with git sync it is committed like the notes).
 - It runs on the machine where you use Claude Code, with its own `~/.claude`. In cloud sessions the brain on your OneDrive is not reachable, so there is nothing to save to.
 - It is meant for the terminal CLI. If a session never ends cleanly (killed terminal), the hook may not fire; say "guarda esto" before closing.
 

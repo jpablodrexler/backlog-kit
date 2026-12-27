@@ -325,6 +325,17 @@ class GitSyncTest(unittest.TestCase):
         run(self.a, "sync")
         self.assertIn("two from a and b", (self.a / "topics/x.md").read_text(encoding="utf-8"))
 
+    def test_auto_save_log_is_synced_and_never_conflicts(self):
+        (self.a / "autosave.log").write_text("from a\n", encoding="utf-8")
+        (self.b / "autosave.log").write_text("from b\n", encoding="utf-8")
+        run(self.a, "sync")
+        run(self.b, "sync")
+        run(self.a, "sync")
+        for brain in (self.a, self.b):
+            text = (brain / "autosave.log").read_text(encoding="utf-8")
+            self.assertIn("from a", text)
+            self.assertIn("from b", text)
+
     def test_unreachable_remote_keeps_the_commit_and_hook_does_not_fail(self):
         run(self.a, "sync", "--enable", "--remote", str(Path(self.tmp.name) / "gone.git"), ok=False)
         self.edit(self.a, "three", "four")

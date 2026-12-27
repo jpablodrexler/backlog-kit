@@ -11,7 +11,7 @@ Environment:
     BRAIN_AUTOSAVE_MODEL     model for the summary (default: the CLI's default)
     BRAIN_AUTOSAVE_CLAUDE    the claude executable (default: found on PATH)
     BRAIN_AUTOSAVE_WAIT=1    run in the foreground (tests, debugging)
-Log: <brain>/.autosave.log
+Log: <brain>/autosave.log
 """
 import json
 import os
@@ -84,7 +84,7 @@ def main():
     brain = brain_dir()
     brain.mkdir(parents=True, exist_ok=True)
     exe = os.environ.get("BRAIN_AUTOSAVE_CLAUDE") or shutil.which("claude")
-    log = brain / ".autosave.log"
+    log = brain / "autosave.log"
     if not exe:
         log.open("a").write(f"{date.today()} {hook.get('session_id')}: claude not found on PATH\n")
         return 0
