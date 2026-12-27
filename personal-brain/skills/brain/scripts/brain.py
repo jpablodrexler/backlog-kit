@@ -10,6 +10,7 @@ counting, searching and bookkeeping (mechanics). It never runs git.
     python3 brain.py recent [--limit N]
     python3 brain.py index
     python3 brain.py check
+    python3 brain.py sync [--enable [--remote URL] | --disable]
     python3 brain.py memory [--project PATH] [--claude-home DIR]
     python3 brain.py journal [--date YYYY-MM-DD] [--host NAME]
 
@@ -20,8 +21,7 @@ conflict (a "conflicted copy" next to the note it copies).
 `memory` is read-only: it lists the Claude Code auto-memory files of a project, to migrate
 them into the brain (see "Migrate Claude Code memory" in SKILL.md).
 
-The brain folder is --dir, else $BRAIN_DIR, else on Windows a "brain" folder inside
-the OneDrive folder (when there is one), else ~/brain.
+The brain folder is --dir, else $BRAIN_DIR, else ~/brain.
 """
 import argparse
 import json
@@ -63,27 +63,11 @@ def norm(s):
     return "".join(c for c in s if not unicodedata.combining(c)).lower()
 
 
-def onedrive_dir(env, home):
-    """The synced OneDrive folder on Windows, or None. Personal account first, then work."""
-    for var in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial"):
-        d = env.get(var)
-        if d and Path(d).is_dir():
-            return Path(d)
-    d = home / "OneDrive"
-    return d if d.is_dir() else None
-
-
-def brain_dir(arg=None, env=None, platform=None, home=None):
+def brain_dir(arg=None, env=None, home=None):
     env = os.environ if env is None else env
-    platform = sys.platform if platform is None else platform
-    home = home or Path.home()
     if arg or env.get("BRAIN_DIR"):
         return Path(arg or env["BRAIN_DIR"]).expanduser()
-    if platform.startswith(("win", "cygwin", "msys")):
-        od = onedrive_dir(env, home)
-        if od:
-            return od / "brain"
-    return home / "brain"
+    return (home or Path.home()) / "brain"
 
 
 def parse(text):
@@ -157,7 +141,7 @@ def journal_file(day=None, host=None):
     return f"journal/{day or date.today().isoformat()}-{host_slug(host)}.md"
 
 
-# A sync client's copy of a file it could not merge: "x-DESKTOP-AB12.md" (OneDrive writes the
+# A sync client's copy of a file it could not merge: "x-DESKTOP-AB12.md" (some clients add the
 # computer name), "x (1).md", "x (Ann's conflicted copy 2026-11-15).md" (Dropbox),
 # "x.sync-conflict-20261115-101010-ABCDEFG.md" (Syncthing).
 CONFLICT = re.compile(r"^(?P<base>.+?)(?:\s*\([^)]*[Cc]onflict[^)]*\)|\.sync-conflict-.+| \(\d+\)|-[A-Z0-9][A-Z0-9-]{2,})$")
@@ -301,6 +285,36 @@ def memory_dir(project, claude_home):
     return Path(claude_home) / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(project)) / "memory"
 
 
+def cmd_sync(a):
+    """Opt-in git sync; does nothing for a brain that did not enable it."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))      # also under `python -I`
+    import git_sync
+    if a.hook and os.environ.get("BRAIN_AUTOSAVE_RUNNING"):
+        return
+    root = brain_dir(a.dir)
+    try:
+        if a.enable:
+            git_sync.enable(root, a.remote)
+            print(f"git sync enabled for {root}")
+            if any(part.lower().startswith(("onedrive", "dropbox")) for part in root.resolve().parts):
+                print("warning: this brain is inside a synced folder; syncing a .git folder that way can corrupt it. Move it out.")
+        elif a.disable:
+            git_sync.disable(root)
+            print(f"git sync disabled for {root}")
+            return
+        if not git_sync.enabled(root):
+            if not a.hook:
+                print("git sync is off for this brain (enable: `brain.py sync --enable --remote <url>`)")
+            return
+        report = git_sync.sync(root, lambda: cmd_index(a, quiet=True))
+        if not a.hook:                      # a SessionStart hook's output goes into the context: only problems
+            print(report)
+    except (git_sync.SyncError, OSError) as e:
+        print(f"brain sync: {e}")
+        if not a.hook:
+            sys.exit(1)
+
+
 def cmd_memory(a):
     """List a project's Claude Code memory files (read-only; never edits or deletes them)."""
     project = Path(a.project).resolve() if a.project else Path.cwd()
@@ -338,6 +352,12 @@ def main(argv=None):
     r.set_defaults(fn=cmd_recent)
     sub.add_parser("index").set_defaults(fn=cmd_index)
     sub.add_parser("check").set_defaults(fn=cmd_check)
+    g = sub.add_parser("sync", help="opt-in: commit, pull and push a brain that is a git repository")
+    g.add_argument("--enable", action="store_true")
+    g.add_argument("--disable", action="store_true")
+    g.add_argument("--remote", help="with --enable: URL of your private repository")
+    g.add_argument("--hook", action="store_true", help="quiet unless something is wrong; always exits 0")
+    g.set_defaults(fn=cmd_sync)
     j = sub.add_parser("journal")
     j.add_argument("--date", help="YYYY-MM-DD (default: today)")
     j.add_argument("--host", help="machine name (default: this machine's hostname)")

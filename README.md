@@ -92,7 +92,7 @@ The middle of the loop (`feature-development`, `bug-fix`) commits nothing unless
 
 ## Personal brain (separate, optional)
 
-Not part of the backlog workflow: [`personal-brain/`](personal-brain/README.md) is a `brain` skill for your own long-term memory. It keeps what you work on with Claude as markdown notes in a folder (`$BRAIN_DIR`, a `brain` folder inside OneDrive on Windows, else `~/brain`), searches them when you refer to earlier work ("what did we decide about X?") and saves context when you ask ("save this to my brain"). An opt-in hook can save a summary of every session by itself. It installs for your user, not per project: `personal-brain/install.sh` (add `--auto-save` for the hook). It is not installed by the plugin or by `tools/install.py`.
+Not part of the backlog workflow: [`personal-brain/`](personal-brain/README.md) is a `brain` skill for your own long-term memory. It keeps what you work on with Claude as markdown notes in a folder (`$BRAIN_DIR`, else `~/brain`; a private git repository can share it between PCs), searches them when you refer to earlier work ("what did we decide about X?") and saves context when you ask ("save this to my brain"). An opt-in hook can save a summary of every session by itself. It installs for your user, not per project: `personal-brain/install.sh` (add `--auto-save` for the hook). It is not installed by the plugin or by `tools/install.py`.
 
 ## Extras (optional)
 

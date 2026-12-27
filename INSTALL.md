@@ -30,9 +30,10 @@ A user-level skill for your own long-term notes, unrelated to the backlog. It ne
 ```
 personal-brain/install.sh                # skill -> ~/.claude/skills/brain, notes folder created
 personal-brain/install.sh --auto-save    # also save a summary of each session (SessionEnd hook)
+personal-brain/install.sh --git-sync <private repo url>   # share the notes between PCs with git
 ```
 
-The notes folder is `$BRAIN_DIR`; on Windows, a `brain` folder inside your OneDrive folder; otherwise `~/brain`. On Windows run the script from Git Bash. Details: [personal-brain/README.md](personal-brain/README.md).
+The notes folder is `$BRAIN_DIR`, otherwise `~/brain`. On Windows run the script from Git Bash. Details: [personal-brain/README.md](personal-brain/README.md).
 
 ## Settings (optional)
 
