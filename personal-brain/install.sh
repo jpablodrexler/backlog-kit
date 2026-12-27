@@ -27,7 +27,8 @@ while [ $# -gt 0 ]; do
       remote=""
       case "${2:-}" in ""|--*) ;; *) remote="$2"; shift ;; esac
       "$py" "$dest/scripts/hook_install.py" --sync      # first: a failed first sync must not leave it out
-      "$py" "$dest/scripts/brain.py" sync --enable ${remote:+--remote "$remote"} ;;
+      "$py" "$dest/scripts/brain.py" sync --enable ${remote:+--remote "$remote"} \
+        || echo "git sync could not run yet: fix the problem above, then run: $py \"$dest/scripts/brain.py\" sync" >&2 ;;
     --no-git-sync)
       "$py" "$dest/scripts/brain.py" sync --disable
       "$py" "$dest/scripts/hook_install.py" --sync --remove ;;
