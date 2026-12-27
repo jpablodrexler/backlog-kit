@@ -48,7 +48,7 @@ git clone git@github.com:<you>/brain.git ~/brain
 ```
 
 - A SessionStart hook syncs when a session opens, and the skill (and auto-save) syncs after writing notes. By hand: `python3 ~/.claude/skills/brain/scripts/brain.py sync`.
-- git must be able to push without asking for a password (SSH key or a credential helper).
+- git must be able to push without asking for a password (SSH key or a credential helper). `could not read Username ... terminal prompts disabled` means an HTTPS remote with no saved login: run `gh auth login` then `gh auth setup-git`, or use an SSH remote.
 - A conflict is left in the file with git's markers; ask Claude to resolve it, or edit it and sync again. `INDEX.md` is rebuilt instead.
 - Git keeps deleted text. If a credential ever gets saved, revoke it; deleting the line is not enough.
 
