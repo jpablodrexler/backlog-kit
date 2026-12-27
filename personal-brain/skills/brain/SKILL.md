@@ -19,7 +19,7 @@ metadata:
 
 The brain is a folder of markdown notes. You read it to avoid asking the user for context they already gave you, and you write to it so the next session starts informed. Notes are written for a future you with no memory of this conversation.
 
-**Never run `git commit`, `git push` or open a PR.** The brain may be a git repository of the user's own; they commit it.
+**Never run `git commit`, `git push` or open a PR yourself.** The brain may be a git repository of the user's own. The one exception is `brain.py sync`, which commits, pulls and pushes only if the user enabled git sync for this brain (and does nothing otherwise).
 
 `<brain>` is `$BRAIN_DIR`; else, on Windows, the `brain` folder inside the OneDrive folder (so it syncs); else `~/brain`. `<scripts>` is `scripts/` next to this file; run it from this skill's base directory. The script does the searching and bookkeeping; the writing is yours. Commands below say `python3`; if that fails (on Windows it is often a Microsoft Store stub that prints "Python was not found"), use `python` or `py -3` instead.
 
@@ -29,6 +29,7 @@ python3 <scripts>/brain.py init                       # create the folders, once
 python3 <scripts>/brain.py search <terms> [--area A] [--tag T] [--limit N]
 python3 <scripts>/brain.py recent                     # what changed last
 python3 <scripts>/brain.py index                      # rebuild INDEX.md after writing notes
+python3 <scripts>/brain.py sync                       # opt-in git sync; after writing notes
 python3 <scripts>/brain.py check                      # missing front matter, broken links, stale index
 python3 <scripts>/brain.py memory [--project PATH]    # read-only: list a project's Claude Code memory files
 python3 <scripts>/brain.py journal                    # today's journal file for THIS machine
@@ -99,7 +100,7 @@ Steps:
 1. **Search first** (`search`) for an existing note on the subject. Update it rather than create a duplicate; keep it a current picture, not a log. Replace what is no longer true, and bump `updated`.
 2. For a new note, choose the folder, write the front matter and a body of short sections or bullets. Include the date and the *why*, not only the what.
 3. When the session itself is worth recording, append a short entry to this machine's journal file (the path `journal` prints): what was done, what was decided, what is left, with links to the notes you touched.
-4. `index`, then tell the user in one or two lines which files you created or changed.
+4. `index`, then `sync`, then tell the user in one or two lines which files you created or changed (and if the sync failed, why).
 
 When the user asks explicitly, save directly. Without an ask, offer in one line at the end of significant work ("¿Lo guardo en el brain?") and wait; do not write unprompted. The exception is auto-save: when the user enabled it (`install.sh --auto-save`), a SessionEnd hook runs `scripts/session_end.py`, which starts a headless `claude -p` that applies these same steps to the finished session. Its journal entries start with `<!-- session: <id> -->`; update the entry with the same id rather than adding another. Treat such entries as machine summaries: useful for orientation, to be checked against the code before relying on them.
 
@@ -123,6 +124,12 @@ The brain is plain files, so two PCs share it through the sync client (OneDrive,
 - Do not have two sessions edit the same note at once; split the work by project or note.
 - `INDEX.md` is generated: after a sync, run `index`; a conflicted copy of it can be deleted.
 - Run `check` after a sync: it flags files that look like a conflicted copy of a note that is still there.
+
+## Git sync (opt-in)
+
+Instead of a sync client, the brain can be a private git repository shared by the PCs. Set it up only when the user asks: `./install.sh --git-sync <url of their private repo>` from the kit's `personal-brain/` (on a second PC, `git clone <url>` into the brain folder first). It enables `sync` for this brain and adds a SessionStart hook that syncs. The brain must not sit inside OneDrive or Dropbox.
+
+If `sync` reports a merge conflict, the named files hold `<<<<<<<` / `>>>>>>>` markers: merge both sides into one correct text, show the user what you kept, and run `sync` again. Never discard a side without asking.
 
 ## Maintain
 

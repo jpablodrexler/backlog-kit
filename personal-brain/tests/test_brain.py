@@ -260,3 +260,89 @@ class AutoSaveTest(unittest.TestCase):
         subprocess.run(cmd + ["--remove"], check=True, capture_output=True, env=env)
         d = json.loads(s.read_text())
         self.assertEqual([h["command"] for g in d["hooks"]["SessionEnd"] for h in g["hooks"]], ["other"])
+
+
+class GitSyncTest(unittest.TestCase):
+    """Two PCs sharing a brain through a bare repository."""
+
+    def setUp(self):
+        import os
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        t = Path(self.tmp.name)
+        cfg = t / "gitconfig"
+        cfg.write_text("[user]\n\tname = t\n\temail = t@example.invalid\n", encoding="utf-8")
+        old = dict(os.environ)
+        os.environ.update(GIT_CONFIG_GLOBAL=str(cfg), GIT_CONFIG_NOSYSTEM="1")
+        self.addCleanup(lambda: (os.environ.clear(), os.environ.update(old)))
+        self.remote, self.a, self.b = t / "remote.git", t / "a", t / "b"
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(self.remote)], check=True)
+        run(self.a, "init")
+        note(self.a, "topics/x.md", "X", "x", "one\n\ntwo\n\nthree")
+        run(self.a, "sync", "--enable", "--remote", str(self.remote))
+        subprocess.run(["git", "clone", "-q", str(self.remote), str(self.b)], check=True, capture_output=True)
+        run(self.b, "sync", "--enable")
+
+    def edit(self, brain, old, new):
+        f = brain / "topics/x.md"
+        f.write_text(f.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+
+    def test_off_by_default_and_never_touches_an_enclosing_repo(self):
+        outer = Path(self.tmp.name) / "outer"
+        subprocess.run(["git", "init", "-q", str(outer)], check=True)
+        run(outer / "brain", "init")
+        self.assertIn("git sync is off", run(outer / "brain", "sync").stdout)
+        self.assertEqual(run(outer / "brain", "sync", "--hook").stdout, "")
+
+    def test_notes_travel_both_ways_and_index_is_rebuilt(self):
+        note(self.a, "topics/from-a.md", "A", "a", "a")
+        note(self.b, "topics/from-b.md", "B", "b", "b")
+        run(self.a, "index")
+        run(self.b, "index")
+        run(self.a, "sync")
+        run(self.b, "sync")
+        run(self.a, "sync")
+        for brain in (self.a, self.b):
+            index = (brain / "INDEX.md").read_text(encoding="utf-8")
+            self.assertIn("(topics/from-a.md)", index)
+            self.assertIn("(topics/from-b.md)", index)
+        self.assertIn("up to date", run(self.a, "sync").stdout)
+
+    def test_conflict_keeps_both_sides_until_resolved(self):
+        self.edit(self.a, "two", "two from a")
+        self.edit(self.b, "two", "two from b")
+        run(self.a, "sync")
+        p = run(self.b, "sync", ok=False)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("merge conflict in topics/x.md", p.stdout)
+        again = run(self.b, "sync", "--hook")                     # markers are never committed
+        self.assertIn("merge conflict", again.stdout)
+        text = (self.b / "topics/x.md").read_text(encoding="utf-8")
+        self.assertIn("two from a", text)
+        self.assertIn("two from b", text)
+        note(self.b, "topics/x.md", "X", "x", "two from a and b")
+        self.assertIn("pushed", run(self.b, "sync").stdout)
+        run(self.a, "sync")
+        self.assertIn("two from a and b", (self.a / "topics/x.md").read_text(encoding="utf-8"))
+
+    def test_unreachable_remote_keeps_the_commit_and_hook_does_not_fail(self):
+        run(self.a, "sync", "--enable", "--remote", str(Path(self.tmp.name) / "gone.git"), ok=False)
+        self.edit(self.a, "three", "four")
+        p = run(self.a, "sync", "--hook")
+        self.assertIn("brain sync:", p.stdout)
+        run(self.a, "sync", "--enable", "--remote", str(self.remote))
+        run(self.b, "sync")
+        self.assertIn("four", (self.b / "topics/x.md").read_text(encoding="utf-8"))
+
+    def test_installer_adds_and_removes_the_session_start_hook(self):
+        import os
+        home = Path(self.tmp.name) / "claude"
+        env = {**os.environ, "CLAUDE_HOME": str(home)}
+        cmd = [sys.executable, "-I", str(ROOT / "skills/brain/scripts/hook_install.py"), "--sync"]
+        for _ in range(2):
+            subprocess.run(cmd, check=True, capture_output=True, env=env)
+        groups = json.loads((home / "settings.json").read_text())["hooks"]["SessionStart"]
+        self.assertEqual(len(groups), 1)
+        self.assertIn("sync --hook", groups[0]["hooks"][0]["command"])
+        subprocess.run(cmd + ["--remove"], check=True, capture_output=True, env=env)
+        self.assertNotIn("hooks", json.loads((home / "settings.json").read_text()))

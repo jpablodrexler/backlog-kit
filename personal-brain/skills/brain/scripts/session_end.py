@@ -4,7 +4,7 @@
 Claude Code runs this with the hook input as JSON on stdin (session_id,
 transcript_path, cwd, reason). It extracts the conversation text and starts a
 detached headless `claude -p` that writes the journal entry and updates the
-project notes, following the brain skill. It never runs git.
+project notes, following the brain skill. It runs git only through `brain.py sync`.
 
 Environment:
     BRAIN_DIR                where the brain is (same rule as brain.py)
@@ -37,8 +37,8 @@ The conversation is on stdin. Do this, and nothing else:
 1. Run `{py} {script} search <project and subject terms>` and read the notes it finds.
 2. Append an entry to {journal} (this machine's journal file for today; create it with front matter if missing): what was done, what was decided, what is left, with links to the notes you touch. Start the entry with `<!-- session: {sid} -->`; if an entry with that marker already exists, update it instead of adding another.
 3. Update or create project/topic/decision notes ONLY for durable context a future session would need. Prefer updating an existing note; bump `updated`.
-4. Run `{py} {script} index`.
-Never write credentials, tokens, or private data about third parties. If the session had nothing worth keeping, write only a one-line journal entry. Write in the language the user used. Do not run git."""
+4. Run `{py} {script} index`, then `{py} {script} sync` (it does nothing unless the user enabled git sync). If it reports a merge conflict, resolve it keeping both sides' content and run it again.
+Never write credentials, tokens, or private data about third parties. If the session had nothing worth keeping, write only a one-line journal entry. Write in the language the user used. Do not run git yourself."""
 
 
 def text_of(content):

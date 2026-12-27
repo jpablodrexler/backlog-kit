@@ -10,6 +10,7 @@ counting, searching and bookkeeping (mechanics). It never runs git.
     python3 brain.py recent [--limit N]
     python3 brain.py index
     python3 brain.py check
+    python3 brain.py sync [--enable [--remote URL] | --disable]
     python3 brain.py memory [--project PATH] [--claude-home DIR]
     python3 brain.py journal [--date YYYY-MM-DD] [--host NAME]
 
@@ -301,6 +302,37 @@ def memory_dir(project, claude_home):
     return Path(claude_home) / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(project)) / "memory"
 
 
+def cmd_sync(a):
+    """Opt-in git sync; does nothing for a brain that did not enable it."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))      # also under `python -I`
+    import git_sync
+    if a.hook and os.environ.get("BRAIN_AUTOSAVE_RUNNING"):
+        return
+    root = brain_dir(a.dir)
+    try:
+        if a.enable:
+            git_sync.enable(root, a.remote)
+            print(f"git sync enabled for {root}")
+            od = onedrive_dir(os.environ, Path.home())
+            if od and od.resolve() in root.resolve().parents:
+                print("warning: this brain is inside OneDrive; syncing a .git folder that way can corrupt it. Move it out.")
+        elif a.disable:
+            git_sync.disable(root)
+            print(f"git sync disabled for {root}")
+            return
+        if not git_sync.enabled(root):
+            if not a.hook:
+                print("git sync is off for this brain (enable: `brain.py sync --enable --remote <url>`)")
+            return
+        report = git_sync.sync(root, lambda: cmd_index(a, quiet=True))
+        if not a.hook:                      # a SessionStart hook's output goes into the context: only problems
+            print(report)
+    except (git_sync.SyncError, OSError) as e:
+        print(f"brain sync: {e}")
+        if not a.hook:
+            sys.exit(1)
+
+
 def cmd_memory(a):
     """List a project's Claude Code memory files (read-only; never edits or deletes them)."""
     project = Path(a.project).resolve() if a.project else Path.cwd()
@@ -338,6 +370,12 @@ def main(argv=None):
     r.set_defaults(fn=cmd_recent)
     sub.add_parser("index").set_defaults(fn=cmd_index)
     sub.add_parser("check").set_defaults(fn=cmd_check)
+    g = sub.add_parser("sync", help="opt-in: commit, pull and push a brain that is a git repository")
+    g.add_argument("--enable", action="store_true")
+    g.add_argument("--disable", action="store_true")
+    g.add_argument("--remote", help="with --enable: URL of your private repository")
+    g.add_argument("--hook", action="store_true", help="quiet unless something is wrong; always exits 0")
+    g.set_defaults(fn=cmd_sync)
     j = sub.add_parser("journal")
     j.add_argument("--date", help="YYYY-MM-DD (default: today)")
     j.add_argument("--host", help="machine name (default: this machine's hostname)")
