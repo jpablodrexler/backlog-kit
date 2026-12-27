@@ -71,32 +71,17 @@ class DefaultDirTest(unittest.TestCase):
         self.m = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.m)
         self.tmp = tempfile.TemporaryDirectory()
-        self.home = Path(self.tmp.name) / "home"
-        self.od = Path(self.tmp.name) / "OneDrive - Work"
-        self.home.mkdir()
-        self.od.mkdir()
+        self.addCleanup(self.tmp.cleanup)
+        self.home = Path(self.tmp.name)
 
-    def tearDown(self):
-        self.tmp.cleanup()
-
-    def test_windows_uses_onedrive(self):
-        d = self.m.brain_dir(env={"OneDrive": str(self.od)}, platform="win32", home=self.home)
-        self.assertEqual(d, self.od / "brain")
-
-    def test_windows_falls_back_to_home_onedrive_then_home(self):
-        self.assertEqual(self.m.brain_dir(env={}, platform="win32", home=self.home), self.home / "brain")
+    def test_default_is_home_brain_even_with_onedrive(self):
         (self.home / "OneDrive").mkdir()
-        self.assertEqual(self.m.brain_dir(env={}, platform="win32", home=self.home), self.home / "OneDrive" / "brain")
+        d = self.m.brain_dir(env={"OneDrive": str(self.home / "OneDrive")}, home=self.home)
+        self.assertEqual(d, self.home / "brain")
 
-    def test_ignores_stale_onedrive_variable(self):
-        env = {"OneDrive": str(self.od / "gone")}
-        self.assertEqual(self.m.brain_dir(env=env, platform="win32", home=self.home), self.home / "brain")
-
-    def test_other_platforms_and_explicit_choices_win(self):
-        env = {"OneDrive": str(self.od)}
-        self.assertEqual(self.m.brain_dir(env=env, platform="linux", home=self.home), self.home / "brain")
-        self.assertEqual(self.m.brain_dir(env={**env, "BRAIN_DIR": "/x/b"}, platform="win32", home=self.home), Path("/x/b"))
-        self.assertEqual(self.m.brain_dir("/y/b", env=env, platform="win32", home=self.home), Path("/y/b"))
+    def test_explicit_choices_win(self):
+        self.assertEqual(self.m.brain_dir(env={"BRAIN_DIR": "/x/b"}, home=self.home), Path("/x/b"))
+        self.assertEqual(self.m.brain_dir("/y/b", env={"BRAIN_DIR": "/x/b"}, home=self.home), Path("/y/b"))
 
 
 class MemoryCommandTest(unittest.TestCase):
@@ -152,7 +137,7 @@ class SeveralPcsTest(unittest.TestCase):
 
     def test_check_flags_sync_conflict_copies_only(self):
         note(self.b, "projects/a/x.md", "X note", "The original", "text")
-        note(self.b, "projects/a/x-DESKTOP-ABC1.md", "X note copy", "OneDrive copy", "text")
+        note(self.b, "projects/a/x-DESKTOP-ABC1.md", "X note copy", "sync client copy", "text")
         note(self.b, "projects/a/y.md", "Y note", "The original y", "text")
         note(self.b, "projects/a/y (1).md", "Y note copy", "numbered copy", "text")
         note(self.b, "projects/a/z.md", "Z note", "The original z", "text")

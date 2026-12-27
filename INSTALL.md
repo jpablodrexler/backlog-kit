@@ -33,7 +33,7 @@ personal-brain/install.sh --auto-save    # also save a summary of each session (
 personal-brain/install.sh --git-sync <private repo url>   # share the notes between PCs with git
 ```
 
-The notes folder is `$BRAIN_DIR`; on Windows, a `brain` folder inside your OneDrive folder; otherwise `~/brain`. On Windows run the script from Git Bash. Details: [personal-brain/README.md](personal-brain/README.md).
+The notes folder is `$BRAIN_DIR`, otherwise `~/brain`. On Windows run the script from Git Bash. Details: [personal-brain/README.md](personal-brain/README.md).
 
 ## Settings (optional)
 

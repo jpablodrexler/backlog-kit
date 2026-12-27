@@ -21,8 +21,7 @@ conflict (a "conflicted copy" next to the note it copies).
 `memory` is read-only: it lists the Claude Code auto-memory files of a project, to migrate
 them into the brain (see "Migrate Claude Code memory" in SKILL.md).
 
-The brain folder is --dir, else $BRAIN_DIR, else on Windows a "brain" folder inside
-the OneDrive folder (when there is one), else ~/brain.
+The brain folder is --dir, else $BRAIN_DIR, else ~/brain.
 """
 import argparse
 import json
@@ -64,27 +63,11 @@ def norm(s):
     return "".join(c for c in s if not unicodedata.combining(c)).lower()
 
 
-def onedrive_dir(env, home):
-    """The synced OneDrive folder on Windows, or None. Personal account first, then work."""
-    for var in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial"):
-        d = env.get(var)
-        if d and Path(d).is_dir():
-            return Path(d)
-    d = home / "OneDrive"
-    return d if d.is_dir() else None
-
-
-def brain_dir(arg=None, env=None, platform=None, home=None):
+def brain_dir(arg=None, env=None, home=None):
     env = os.environ if env is None else env
-    platform = sys.platform if platform is None else platform
-    home = home or Path.home()
     if arg or env.get("BRAIN_DIR"):
         return Path(arg or env["BRAIN_DIR"]).expanduser()
-    if platform.startswith(("win", "cygwin", "msys")):
-        od = onedrive_dir(env, home)
-        if od:
-            return od / "brain"
-    return home / "brain"
+    return (home or Path.home()) / "brain"
 
 
 def parse(text):
@@ -158,7 +141,7 @@ def journal_file(day=None, host=None):
     return f"journal/{day or date.today().isoformat()}-{host_slug(host)}.md"
 
 
-# A sync client's copy of a file it could not merge: "x-DESKTOP-AB12.md" (OneDrive writes the
+# A sync client's copy of a file it could not merge: "x-DESKTOP-AB12.md" (some clients add the
 # computer name), "x (1).md", "x (Ann's conflicted copy 2026-11-15).md" (Dropbox),
 # "x.sync-conflict-20261115-101010-ABCDEFG.md" (Syncthing).
 CONFLICT = re.compile(r"^(?P<base>.+?)(?:\s*\([^)]*[Cc]onflict[^)]*\)|\.sync-conflict-.+| \(\d+\)|-[A-Z0-9][A-Z0-9-]{2,})$")
@@ -313,9 +296,8 @@ def cmd_sync(a):
         if a.enable:
             git_sync.enable(root, a.remote)
             print(f"git sync enabled for {root}")
-            od = onedrive_dir(os.environ, Path.home())
-            if od and od.resolve() in root.resolve().parents:
-                print("warning: this brain is inside OneDrive; syncing a .git folder that way can corrupt it. Move it out.")
+            if any(part.lower().startswith(("onedrive", "dropbox")) for part in root.resolve().parts):
+                print("warning: this brain is inside a synced folder; syncing a .git folder that way can corrupt it. Move it out.")
         elif a.disable:
             git_sync.disable(root)
             print(f"git sync disabled for {root}")
