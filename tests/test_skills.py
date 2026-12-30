@@ -471,10 +471,15 @@ class LongRuns(unittest.TestCase):
                 self.assertIn("**Shell hygiene.**", skill)
                 self.assertIn("(`python -`, `node -`)", skill)
 
-    def test_the_review_gate_checks_content_and_allows_an_inline_run(self):
+    def test_the_review_gate_checks_content_and_never_lets_work_review_itself(self):
         gate = " ".join((KIT / "shared/review-gate.md").read_text(encoding="utf-8").split())
         self.assertIn("The stamp alone proves nothing", gate)
-        self.assertIn("Running a review inline", gate)
+        self.assertIn("Never review inline", gate)
+        self.assertNotIn("may run the reviewer skill itself", gate)
+        self.assertIn("If **any** review subagent reported `FILES_CHANGED: yes`, the code review included", gate)
+        for rel in ("skills/bug-fix", "skills/feature-development"):
+            skill = " ".join((KIT / rel / "SKILL.md").read_text(encoding="utf-8").split())
+            self.assertIn("except the reviews of Phase 2R, which always run in their own subagents", skill)
         self.assertIn("Never tell a review subagent *not* to write its report", gate)
 
 

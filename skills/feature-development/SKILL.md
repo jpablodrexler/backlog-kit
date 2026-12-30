@@ -66,7 +66,8 @@ and never commit any other way.
 
 **Every phase runs, or is skipped under its own stated skip condition and
 the reason recorded.** Running a phase inline in the orchestrator's context
-instead of in a subagent is fine; merging phases, dropping one, or calling
+instead of in a subagent is fine, **except the reviews of Phase 2R, which
+always run in their own subagents**; merging phases, dropping one, or calling
 one "optional" when its skip condition is not met is not. The Final Summary
 ends with a status table for every phase and a feature with a missing row is
 not done.
@@ -199,7 +200,7 @@ them back through the Phase 2R review gate.
 **SDD change:** ✓ Archived (OpenSpec projects)
 **Feature:** ✓ Marked as implemented
 **Commit:** ✓ <short hash> (or N/A — not requested)
-**Deviations:** <each gate or phase run another way than the normal one: a review gate run inline by the orchestrator, spec artifacts written by hand instead of through the OpenSpec command line, a test or build run the user cut short; or "none">
+**Deviations:** <each gate or phase run another way than the normal one: spec artifacts written by hand instead of through the OpenSpec command line, a test or build run the user cut short; or "none">
 
 | Phase | Status |
 | ----- | ------ |
