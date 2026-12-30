@@ -68,7 +68,8 @@ Never push, and never commit any other way.
 
 **Every phase runs, or is skipped under its own stated skip condition and
 the reason recorded.** Running a phase inline in the orchestrator's context
-instead of in a subagent is fine; merging phases, dropping one, or calling
+instead of in a subagent is fine, **except the reviews of Phase 2R, which
+always run in their own subagents**; merging phases, dropping one, or calling
 one "optional" when its skip condition is not met is not. The Final Summary
 lists a status for every phase (see its table) and a bug with a missing row
 is not closed.
@@ -201,7 +202,7 @@ the bug stays closed in the backlog, uncommitted.
 **Docs sync:** ✓ <one-line summary, or "Nothing to sync">
 **Bug:** ✓ Closed — moved to bugs-fixed.md
 **Commit:** ✓ <short hash> (or N/A — not requested)
-**Deviations:** <each gate or phase run another way than the normal one: a review gate run inline by the orchestrator, or a test or build run the user cut short; or "none">
+**Deviations:** <each gate or phase run another way than the normal one: or a test or build run the user cut short; or "none">
 
 | Phase | Status |
 | ----- | ------ |

@@ -3,6 +3,7 @@
 Versions follow the plugin version in `.claude-plugin/plugin.json`. Design notes behind each change are in [DESIGN.md](DESIGN.md).
 
 ## Unreleased
+- **Review gate: no self-review (`shared/review-gate.md`):** fixes made by any review subagent, the code reviewer included, are checked by a new one (G5), and the orchestrator no longer runs a failed review inline: the gate ends `REVIEW_BLOCKED` and waits. Costs one more review pass when a reviewer fixes something. Vendored into `feature-development` and `bug-fix`.
 - **Personal brain: opt-in git sync (`install.sh --git-sync <url>`):** `brain.py sync` commits, merges and pushes a brain that is a private git repository. It runs from a SessionStart hook and after notes are saved. Off unless enabled per machine; conflicts are left for resolution, never discarded.
 - **Personal brain: OneDrive is no longer the default location (breaking):** the brain is `$BRAIN_DIR`, else `~/brain`, on every platform. To move an existing one, see "Moving from a OneDrive brain" in `personal-brain/README.md`.
 - **Personal brain: the auto-save log is `autosave.log`** (was `.autosave.log`), committed by git sync with a union merge so two PCs never conflict on it.
