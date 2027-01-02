@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/jpablodrexler/backlog-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/jpablodrexler/backlog-kit/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/jpablodrexler/backlog-kit)](https://github.com/jpablodrexler/backlog-kit/releases)
 
-**Your backlog is plain markdown in the repo, and Claude works it to done through quality gates. Nothing is committed without you.**
+**Your backlog is plain markdown in the repo, or GitHub issues if you prefer, and Claude works it to done through quality gates. Nothing is committed without you.**
 
-- **Plan it:** features and bugs are rows in a markdown table plus one brief each (a user story with acceptance criteria), under `docs/backlog/`.
+- **Plan it:** features and bugs are rows in a markdown table plus one brief each (a user story with acceptance criteria), under `docs/backlog/`. Or [one GitHub issue per item](#backlog-in-github-issues), chosen per project.
 - **Build it:** one request takes an item from branch to implementation, review, tests, spec check and archive, with each phase in its own subagent.
 - **Keep control:** the result stays uncommitted on a branch for you to review. There is no server, database or config to set up.
 
@@ -27,7 +27,18 @@ Then just talk to Claude:
 - "Develop the next feature" / "Fix BUG-004" → `feature-development` / `bug-fix`.
 - "Finish the feature, open the PR" → `gitflow`. After merging: "clean up the branches".
 
-That is all the setup there is. Backlog files are created on first use in `docs/backlog/`, and the work follows git-flow branches.
+That is all the setup there is. Backlog files are created on first use in `docs/backlog/`, and the work follows git-flow branches. To use GitHub issues instead, see [below](#backlog-in-github-issues).
+
+## Backlog in GitHub issues
+
+A project can keep its features and bugs in GitHub issues instead of files. Add to `.backlog-kit.toml`:
+
+```toml
+[backlog]
+storage = "github"
+```
+
+The issues are then the only backlog: one per feature (label `feature`) and per bug (label `bug`), closed when finished, with the issue number as the id. The skills are used the same way; they read and write the issues and no backlog files. It needs the `gh` CLI, signed in. A project that already has a file backlog moves it over with one command. The layout of an issue, the commands and the move are in [backlog storage](shared/backlog-storage.md).
 
 ## In use
 
@@ -74,7 +85,7 @@ It is not an autonomous factory. There is no daemon, queue or scheduler, and not
 
 **`feature-development` phases** — each runs in a subagent, and the ones that do not apply to your project are skipped (you are asked, or it is stated plainly):
 
-1. Propose — pick the feature, create the branch, write the spec (the brief `features/NNN-name.md` is the spec; [OpenSpec](https://github.com/Fission-AI/OpenSpec) is used only if the repo has an `openspec/` folder).
+1. Propose — pick the feature, create the branch, write the spec (the brief, `features/NNN-name.md` or the issue's text, is the spec; [OpenSpec](https://github.com/Fission-AI/OpenSpec) is used only if the repo has an `openspec/` folder).
 2. Implement, then a review gate run by the orchestrator — a code review always; database / security / viewport reviews only when the change touches those; each in its own subagent, each report checked before the next step.
 3. Tests *(optional)*  4. E2E *(optional)*  5. Build *(optional)*
 6. Prove each requirement against the spec (its own subagent), then sync docs, archive the change and move the item to implemented.
@@ -112,7 +123,7 @@ The skills are the same in every project. What makes a reviewer check *your* sta
 
 ## Where things live
 
-The skills share a few fixed locations, so every project that uses the kit looks the same: the backlog and its briefs in `docs/backlog/`, decisions in `docs/decisions/`, dated reports in `docs/reports/`, and reference docs in `docs/*.md` (`architecture.md`, `features.md`, `frontend.md`, `backend.md`, `database.md`, `security.md`). The full table is [`shared/conventions.md`](shared/conventions.md); [`docs/conventions.md`](docs/conventions.md) explains it, says which documents are mandatory (only `CLAUDE.md`) and which are optional, and shows a filled-in example. A project carries it as a `## Kit conventions` section in its `CLAUDE.md`, with a "Checked against" column that tells `docs-sync` what each doc is compared with; `docs-sync` checks the section and offers to add it.
+The skills share a few fixed locations, so every project that uses the kit looks the same: the backlog and its briefs in `docs/backlog/` (or [GitHub issues](shared/backlog-storage.md)), decisions in `docs/decisions/`, dated reports in `docs/reports/`, and reference docs in `docs/*.md` (`architecture.md`, `features.md`, `frontend.md`, `backend.md`, `database.md`, `security.md`). The full table is [`shared/conventions.md`](shared/conventions.md); [`docs/conventions.md`](docs/conventions.md) explains it, says which documents are mandatory (only `CLAUDE.md`) and which are optional, and shows a filled-in example. A project carries it as a `## Kit conventions` section in its `CLAUDE.md`, with a "Checked against" column that tells `docs-sync` what each doc is compared with; `docs-sync` checks the section and offers to add it.
 
 ## Adapting it
 
@@ -122,11 +133,11 @@ Everything is optional. `.backlog-kit.toml` at the repo root has four settings, 
 
 ## Requirements
 
-Claude Code, git, Python 3.11+ for the helper scripts (standard library only). `gitflow` uses the `gh` CLI or the GitHub MCP tools on GitHub, the `glab` CLI on GitLab; on another host it prints the PR text and push command for you to run.
+Claude Code, git, Python 3.11+ for the helper scripts (standard library only). A [backlog in GitHub issues](#backlog-in-github-issues) needs the `gh` CLI. `gitflow` uses the `gh` CLI or the GitHub MCP tools on GitHub, the `glab` CLI on GitLab; on another host it prints the PR text and push command for you to run.
 
 ## Limitations
 
-Pre-1.0 software, exercised on real repositories (see [In use](#in-use)) but not exhaustively. `gitflow` has been used against real git repositories and GitHub. Subagent hand-backs are claims: the orchestrator spot-checks the important ones. `gitflow` assumes the git-flow layout (a `develop` integration branch and `main`) unless `.backlog-kit.toml` names other branches under `[git]` (the same branch twice for trunk-based development; see the [example](backlog-kit.example.toml)) and opens PRs on GitHub and merge requests on GitLab (other hosts get the PR text to open yourself). The story-point suggestion in `feature-plan` is a starting point: its [rubric](docs/estimation.md) was calibrated on two projects, and only the values `1`, `3` and `5` occurred in that data. A skill of the same name in your project shadows the kit's when you install by copying (the plugin namespaces them).
+Pre-1.0 software, exercised on real repositories (see [In use](#in-use)) but not exhaustively. `gitflow` has been used against real git repositories and GitHub. With the backlog in GitHub issues, moving a file backlog over and reading it have run on two real projects; `save` and `set` have so far only run against the tests' fake GitHub. Subagent hand-backs are claims: the orchestrator spot-checks the important ones. `gitflow` assumes the git-flow layout (a `develop` integration branch and `main`) unless `.backlog-kit.toml` names other branches under `[git]` (the same branch twice for trunk-based development; see the [example](backlog-kit.example.toml)) and opens PRs on GitHub and merge requests on GitLab (other hosts get the PR text to open yourself). The story-point suggestion in `feature-plan` is a starting point: its [rubric](docs/estimation.md) was calibrated on two projects, and only the values `1`, `3` and `5` occurred in that data. A skill of the same name in your project shadows the kit's when you install by copying (the plugin namespaces them).
 
 ## For maintainers
 
