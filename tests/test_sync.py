@@ -428,6 +428,19 @@ class SyncTest(unittest.TestCase):
         bs.edit(self.root, self.cfg, str(number), values=["Implementation=\u2705 Implemented"], delay=0)
         self.assertIn("| Implementation | \u2705 Implemented |", self.hub.issues[number]["body"])
 
+    def test_open_or_closed_says_the_table_and_the_title_says_the_change_name(self):
+        bs.migrate(self.root, self.cfg, delay=0)
+        number = self.issue("Feature 2")["number"]
+        issue = self.hub.issues[number]
+        self.assertNotRegex(issue["body"], r"(?m)^\| (Table|Change name) \|")
+        item = lambda: self.read()[("feature", str(number))]
+        self.assertEqual((item()["table"], item()["row"]["Change name"]), ("planned", "`two`"))
+        issue.update(title="renamed", state="closed", state_reason="completed")     # done by hand on GitHub
+        self.assertEqual((item()["table"], item()["row"]["Change name"], item()["file"]),
+                         ("implemented", "`renamed`", f"{number}-renamed.md"))
+        issue.update(state_reason="not_planned")
+        self.assertEqual(item()["table"], "planned")
+
     def test_the_view_reads_issues_and_never_the_files_on_disk(self):
         bs.migrate(self.root, self.cfg, delay=0)
         two = self.issue("Feature 2")["number"]

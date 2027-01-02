@@ -32,7 +32,9 @@ Neither is the status of a pending item (a feature's `Implementation`, an open b
 
 A bug's `Won't fix` and `Cannot reproduce` are the labels `wontfix` and `cannot reproduce`, closed as not planned. Set a status with `SYNC set`, or on GitHub.
 
-The id and the file name are not in that table: they follow from the issue number (and a feature's change name), and `show` fills them in. Open items are open issues; implemented and fixed ones are closed as completed, and `Won't fix` or `Cannot reproduce` ones as not planned. Do not edit the marker comments in the body: they are how the scripts recognise the item.
+Nothing the issue already says is in that table. The table an item belongs to follows from open or closed, and a feature's change name is its title, so renaming the issue renames the feature. Closing an issue as completed moves the item to implemented or fixed, also when done by hand.
+
+The id and the file name are not in it either: they follow from the issue number (and a feature's change name), and `show` fills them in. Open items are open issues; implemented and fixed ones are closed as completed, and `Won't fix` or `Cannot reproduce` ones as not planned. Do not edit the marker comments in the body: they are how the scripts recognise the item.
 
 The tables `show` prints have no column legend. Use these values: Priority `P0`-`P3`, Effort `1`, `2`, `3`, `5`, `8`, `13`, Severity `S1`-`S4`, bug Status `⬜ Open`, `🔶 In Progress`, `✅ Fixed`, `🚫 Won't fix` or `❓ Cannot reproduce`. For Area and Environment, use the values the project's other items use.
 

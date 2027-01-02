@@ -507,7 +507,8 @@ def file_of(kind, ident, row):
     """The name of an item's details file, which follows from its id (and a feature's change name)."""
     if kind == "bug":
         return f"{ident}.md"
-    return f"{number_of(ident):03d}-{bk.strip_backticks(row.get('Change name', ''))}.md"
+    slug = re.sub(r"[^\w.-]+", "-", bk.strip_backticks(row.get("Change name", "")))   # a title can be retyped
+    return f"{number_of(ident):03d}-{slug}.md"
 
 
 def derive(kind, ident, fields, text):
@@ -581,6 +582,17 @@ def marks(kind, item, issue):
     return out
 
 
+def table_from(kind, issue):
+    """The table of an item, from whether its issue is open, done, or closed unfinished."""
+    if issue["state"] == "closed" and issue.get("state_reason") != "not_planned":
+        return "implemented" if kind == "feature" else "fixed"
+    return STATUS[kind][0]
+
+
+def change_name(title):
+    return f"`{unguard(title)}`" if title else ""
+
+
 def render(kind, ident, item, marker=None, final=False, keep_status=False):
     """(title, body, state, state_reason) of the issue of an item. `final`: the item's id is its issue number,
     or is to be given by it, so the id and the file name are left out and worked out when read."""
@@ -600,6 +612,9 @@ def render(kind, ident, item, marker=None, final=False, keep_status=False):
         column = STATUS[kind][1]
         if pending(kind, item) and said_by_issue(kind, item["row"].get(column, "")) and not keep_status:
             dropped.append(column)
+        dropped.append("Table")                                  # open or closed says it
+        if kind == "feature" and item["row"].get("Change name") == change_name(title_of(kind, ident, item)):
+            dropped.append("Change name")                        # the title says it
         fields = [(k, v) for k, v in fields if k not in dropped]
     body = (f"<!-- backlog-kit:item {kind} {marker or origin(kind, item, ident)} -->\n| Field | Value |\n| --- | --- |\n"
             + "".join(f"| {k} | {v if k in ('Change name', PREVIOUS) else out(v)} |\n" for k, v in fields)
@@ -616,8 +631,8 @@ def plain(body):
     return FOOTER_RE.sub("", body.replace("\r\n", "\n")).rstrip("\n") + "\n"
 
 
-def parse_body(body, kind, ident):
-    """The item an issue body describes, as read_items returns it."""
+def parse_body(body, kind, ident, issue=None):
+    """The item an issue describes, as read_items returns it: its body, and `issue` for what the body leaves out."""
     head, sep, text = link_in(plain(body)).partition(FIELDS_END)
     if not sep:
         raise SyncError("the end of the fields table is missing")
@@ -629,7 +644,12 @@ def parse_body(body, kind, ident):
     text = unguard(text).strip("\n")
     if text.startswith("# " + NO_ID):
         text = heading_id(kind, ident) + text[len("# " + NO_ID):]
-    table, file = fields.pop("Table"), fields.pop("File", "")
+    table = fields.pop("Table", "") or (table_from(kind, issue) if issue else "")
+    if not table:
+        raise SyncError("the Table cannot be told without the issue")
+    if kind == "feature" and "Change name" not in fields and issue:
+        fields = {"Change name": change_name(issue["title"]), **fields}
+    file = fields.pop("File", "")
     if id_column(kind) not in fields:
         file, fields = derive(kind, ident, fields, text)
     return {"table": table, "file": file, "row": fields, "text": text}
@@ -717,7 +737,7 @@ def fetch(root, cfg):
     items = {}
     for key, issue in issues.items():
         try:
-            items[key] = parse_body(issue["body"], *key)
+            items[key] = parse_body(issue["body"], *key, issue)
         except (SyncError, KeyError, IndexError) as e:
             raise SyncError(f"#{issue['number']} cannot be read: {e}")
         kind, ident = key
