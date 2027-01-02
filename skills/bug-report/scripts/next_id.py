@@ -49,7 +49,7 @@ def main():
     args = ap.parse_args()
 
     root = Path(args.repo_root)
-    backlog = root / bk.load_config(root)["paths"]["backlog_dir"].strip("/")
+    backlog = bk.backlog_path(root)
     if bk.load_config(root)["backlog"]["storage"] == "github":        # GitHub gives the number, at `push`
         texts = [p.read_text(encoding="utf-8") for p in (backlog / "bugs-open.md", backlog / "bugs-fixed.md")
                  if p.is_file()]

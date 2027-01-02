@@ -16,7 +16,7 @@ metadata:
   author: Juan Pablo Drexler
 ---
 
-**Backlog storage.** If `.backlog-kit.toml` sets `[backlog] storage = "github"`, follow `reference/backlog-storage.md`: pull the issues before reading the backlog and push after writing it. Otherwise skip this.
+**Backlog storage.** If `.backlog-kit.toml` sets `[backlog] storage = "github"`, the backlog is the GitHub issues, not markdown files: wherever this skill says to read or write a backlog file, do what `reference/backlog-storage.md` says instead. Otherwise skip this: the backlog is the markdown files.
 
 Import open tracker issues into the markdown backlog, one reviewed item at a time. The tracker is only read; the backlog is written by `feature-plan` and `bug-report`, so ids, estimation questions and confirmations stay theirs.
 

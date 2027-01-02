@@ -160,8 +160,8 @@ def main():
     root = Path(args.repo_root)
     global BACKLOG
     BACKLOG = bk.load_config(root)["paths"]["backlog_dir"].strip("/")
-    planned_path = root / BACKLOG / "features-planned.md"
-    implemented_path = root / BACKLOG / "features-implemented.md"
+    planned_path = bk.backlog_path(root) / "features-planned.md"
+    implemented_path = bk.backlog_path(root) / "features-implemented.md"
 
     result = {
         "planned_available": False,
@@ -305,7 +305,7 @@ def expected_file_name(row):
 
 def check_feature_files(root, planned_rows, implemented_rows, result):
     """Cross-check table rows against backlog/features/NNN-<name>.md files."""
-    backlog = root / BACKLOG
+    backlog = bk.backlog_path(root)
     features_dir = backlog / "features"
     expected = {}
     for label, rows in (("planned", planned_rows), ("implemented", implemented_rows)):

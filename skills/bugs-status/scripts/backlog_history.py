@@ -142,7 +142,7 @@ def load_history(root, today):
     A feature's `source` is "archived", "sdd", "git" or "uncommitted"; a bug's is "fixed column"."""
     cfg = bk.load_config(root)
     backlog = cfg["paths"]["backlog_dir"].strip("/")
-    b = Path(root) / backlog
+    b = bk.backlog_path(root, cfg)
     impl_ok, impl = bk.table_rows(b / "features-implemented.md", "## Feature List")
     plan_ok, plan = bk.table_rows(b / "features-planned.md", "## Feature List")
     bugs_ok, fixed = bk.table_rows(b / "bugs-fixed.md", "## Bug List", id_column="Bug ID")
@@ -156,7 +156,7 @@ def load_history(root, today):
         elif sdd_date(r.get("Details")):
             explicit[int(num)] = (sdd_date(r.get("Details")), "sdd")
     needs_git = any(bk.strip_backticks(r.get("#", "")).isdigit() and int(bk.strip_backticks(r.get("#", ""))) not in explicit for r in impl)
-    dates = feature_dates(root, f"{backlog}/features-implemented.md") if impl_ok and needs_git else {}
+    dates = feature_dates(root, f"{backlog}/features-implemented.md") if impl_ok and needs_git and cfg["backlog"]["storage"] != "github" else {}
 
     items = []
     for r in impl:

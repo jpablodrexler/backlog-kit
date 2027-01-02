@@ -12,6 +12,7 @@ import json
 import re
 import sys
 from pathlib import Path, PurePosixPath
+from types import SimpleNamespace
 
 try:
     import tomllib
@@ -94,12 +95,125 @@ def cycle_weeks(cfg):
     return max(value, 1) if isinstance(value, int) and not isinstance(value, bool) else DEFAULTS["cycles"]["weeks"]
 
 
+# --- where the backlog is read from ------------------------------------------
+
+BACKLOG_ITEMS_RE = re.compile(r"^(?:(?:features|bugs)-(?:planned|implemented|open|fixed)\.md|(?:features|bugs)(?:/[^/]*)?)$")
+_VIEWS = {}
+
+
+def backlog_path(root, cfg=None):
+    """The backlog folder. With `[backlog] storage = "files"` (the default) it is the folder on disk. With "github"
+    the four tables and the details files are built in memory from the issues, and are nowhere on disk; anything
+    else in the folder (definition of done, cycles) is still the file on disk."""
+    cfg = cfg or load_config(root)
+    folder = Path(root) / cfg["paths"]["backlog_dir"]
+    if cfg["backlog"]["storage"] != "github":
+        return folder
+    key = str(folder.resolve())
+    if key not in _VIEWS:
+        _VIEWS[key] = _Issues(Path(root), cfg)
+    return IssuePath(_VIEWS[key], folder, "")
+
+
+def forget_backlog():
+    """Read the issues again at the next access (after a write)."""
+    _VIEWS.clear()
+
+
+class _Issues:
+    """The generated text of every backlog file, fetched from GitHub when first needed."""
+
+    def __init__(self, root, cfg):
+        self.root, self.cfg, self._files = root, cfg, None
+
+    @property
+    def files(self):
+        if self._files is None:
+            import backlog_sync
+            try:
+                self._files = backlog_sync.load(self.root, self.cfg)
+            except (backlog_sync.SyncError, OSError) as e:
+                raise SystemExit(f"backlog: cannot read the GitHub issues: {e}")
+        return self._files
+
+
+class IssuePath:
+    """A read-only path into a backlog kept in GitHub issues, with the part of `pathlib.Path` the scripts use.
+    It has no `__fspath__`, so that `open()` cannot read a stale file of the same name."""
+
+    def __init__(self, view, real, rel):
+        self.view, self.real, self.rel = view, real, rel
+
+    def __truediv__(self, other):
+        parts = [p for p in str(other).replace("\\", "/").split("/") if p not in ("", ".")]
+        rel = "/".join(([self.rel] if self.rel else []) + parts)
+        real = self.real.joinpath(*parts)
+        return IssuePath(self.view, real, rel) if BACKLOG_ITEMS_RE.match(rel) else real
+
+    @property
+    def name(self):
+        return self.real.name
+
+    @property
+    def stem(self):
+        return self.real.stem
+
+    @property
+    def suffix(self):
+        return self.real.suffix
+
+    def is_dir(self):
+        return self.rel in ("", "features", "bugs")
+
+    def is_file(self):
+        return not self.is_dir() and self.rel in self.view.files
+
+    def exists(self):
+        return self.is_dir() or self.is_file()
+
+    def read_text(self, *args, **kwargs):
+        if not self.is_file():
+            raise FileNotFoundError(f"no {self.rel} in the GitHub backlog")
+        return self.view.files[self.rel]
+
+    def read_bytes(self):
+        return self.read_text().encode("utf-8")
+
+    def stat(self):
+        return SimpleNamespace(st_size=len(self.read_bytes()))
+
+    def glob(self, pattern):
+        prefix = self.rel + "/" if self.rel else ""
+        for rel in sorted(self.view.files):
+            name = rel[len(prefix):]
+            if rel.startswith(prefix) and "/" not in name and PurePosixPath(name).match(pattern):
+                yield IssuePath(self.view, self.real / name, rel)
+
+    def relative_to(self, *other):
+        return self.real.relative_to(*other)
+
+    def as_posix(self):
+        return self.real.as_posix()
+
+    def __str__(self):
+        return str(self.real)
+
+    def __lt__(self, other):
+        return str(self) < str(other)
+
+    def __eq__(self, other):
+        return isinstance(other, IssuePath) and self.real == other.real
+
+    def __hash__(self):
+        return hash(self.real)
+
+
 class Paths:
     """Resolved locations of every backlog-kit file, from a config."""
 
     def __init__(self, root, cfg):
         self.root = Path(root)
-        self.backlog = self.root / cfg["paths"]["backlog_dir"]
+        self.backlog = backlog_path(root, cfg)
         self.rel_backlog = cfg["paths"]["backlog_dir"].strip("/")
         self.features_planned = self.backlog / "features-planned.md"
         self.features_implemented = self.backlog / "features-implemented.md"
@@ -172,14 +286,14 @@ def read_lines(path):
     """Lines of `path`, or None when it is missing. A byte that is not valid UTF-8
     reads as U+FFFD instead of raising, so one badly saved row cannot stop a script;
     `invalid_utf8_lines` names such lines so a report can flag them."""
-    p = Path(path)
+    p = path if hasattr(path, "read_text") else Path(path)
     return p.read_text(encoding="utf-8", errors="replace").splitlines() if p.is_file() else None
 
 
 def invalid_utf8_lines(path):
     """1-based numbers of the lines of `path` whose bytes are not valid UTF-8, typically
     a file saved in the system codepage instead of UTF-8. Empty for a missing file."""
-    p = Path(path)
+    p = path if hasattr(path, "read_text") else Path(path)
     if not p.is_file():
         return []
     bad = []

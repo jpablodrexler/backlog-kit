@@ -8,7 +8,7 @@ metadata:
   author: Juan Pablo Drexler
 ---
 
-**Backlog storage.** If `.backlog-kit.toml` sets `[backlog] storage = "github"`, follow `reference/backlog-storage.md`: pull the issues before reading the backlog and push after writing it. Otherwise skip this.
+**Backlog storage.** If `.backlog-kit.toml` sets `[backlog] storage = "github"`, the backlog is the GitHub issues, not markdown files: wherever this skill says to read or write a backlog file, do what `reference/backlog-storage.md` says instead. Otherwise skip this: the backlog is the markdown files.
 
 Add a new feature to the backlog — its full brief file `<backlog>/features/NNN-<change-name>.md` plus a row in `<backlog>/features-planned.md` — drafted from the user's description and confirmed before writing.
 

@@ -57,7 +57,7 @@ def collect_numbers_and_names(path):
 def collect_file_numbers_and_names(features_dir):
     """Numbers/names from <backlog>/features/NNN-<change-name>.md filenames."""
     numbers, names = [], []
-    d = Path(features_dir)
+    d = features_dir
     if not d.is_dir():
         return numbers, names
     for f in d.glob("*.md"):
@@ -75,7 +75,7 @@ def main():
     args = ap.parse_args()
 
     root = Path(args.repo_root)
-    backlog = root / bk.load_config(root)["paths"]["backlog_dir"].strip("/")
+    backlog = bk.backlog_path(root)
     planned = backlog / "features-planned.md"
     implemented = backlog / "features-implemented.md"
 

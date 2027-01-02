@@ -61,7 +61,7 @@ def branch_names(root):
 
 def triage(root, threshold):
     backlog = bk.load_config(root)["paths"]["backlog_dir"].strip("/")
-    b = Path(root) / backlog
+    b = bk.backlog_path(root)
     plan_ok, planned = bk.table_rows(b / "features-planned.md", "## Feature List")
     impl_ok, implemented = bk.table_rows(b / "features-implemented.md", "## Feature List")
     plan_lines = bk.read_lines(b / "features-planned.md") or []

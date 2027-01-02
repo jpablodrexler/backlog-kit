@@ -9,7 +9,7 @@ metadata:
   author: Juan Pablo Drexler
 ---
 
-**Backlog storage.** If `.backlog-kit.toml` sets `[backlog] storage = "github"`, the backlog files are a working copy of the GitHub issues: have them pulled first (`features-status` does it).
+**Backlog storage.** If `.backlog-kit.toml` sets `[backlog] storage = "github"`, the backlog is the GitHub issues, not markdown files: where this skill says to read a backlog table or brief, run the `features-status` skill's `scripts/backlog_sync.py show <repo-root> planned implemented` (or `show <repo-root> <id>...` for briefs) and never open backlog files. Otherwise the backlog is the markdown files.
 
 # Product Scope Roaster
 

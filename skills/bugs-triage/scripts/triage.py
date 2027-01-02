@@ -54,7 +54,7 @@ def usable(value):
 def triage(root, threshold):
     cfg = bk.load_config(root)
     backlog = cfg["paths"]["backlog_dir"].strip("/")
-    b = Path(root) / backlog
+    b = bk.backlog_path(root, cfg)
     open_ok, open_rows = bk.table_rows(b / "bugs-open.md", "## Bug List", id_column="Bug ID")
     fixed_ok, fixed_rows = bk.table_rows(b / "bugs-fixed.md", "## Bug List", id_column="Bug ID")
     lines = bk.read_lines(b / "bugs-open.md") or []

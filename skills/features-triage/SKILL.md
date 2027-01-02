@@ -17,7 +17,7 @@ metadata:
   author: Juan Pablo Drexler
 ---
 
-**Backlog storage.** If `.backlog-kit.toml` sets `[backlog] storage = "github"`, follow `reference/backlog-storage.md`: pull the issues before reading the backlog and push after writing it. Otherwise skip this.
+**Backlog storage.** If `.backlog-kit.toml` sets `[backlog] storage = "github"`, the backlog is the GitHub issues, not markdown files: wherever this skill says to read or write a backlog file, do what `reference/backlog-storage.md` says instead. Otherwise skip this: the backlog is the markdown files.
 
 Triage the pending and in-progress features in `<backlog>/features-planned.md` against their briefs in `<backlog>/features/`, `<backlog>/features-implemented.md` and the git branches, and propose what to fix in the backlog itself. Read-only.
 

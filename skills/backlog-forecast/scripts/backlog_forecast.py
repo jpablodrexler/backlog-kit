@@ -138,7 +138,7 @@ def forecast(root, args, today):
     weeks = [w for w in bh.weekly_series(h["items"], start, today) if w["complete"]]
     pts = [w["points"] for w in weeks]
     feats = [w["features"] for w in weeks]
-    planned_lines = bk.read_lines(Path(root) / h["backlog"] / "features-planned.md") or []
+    planned_lines = bk.read_lines(bk.backlog_path(root) / "features-planned.md") or []
     items = ordered_pending(h, planned_lines) if h["plan_ok"] else []
     sized = [c for c in items if c["points"] is not None]
     remaining_points = sum(c["points"] for c in sized)

@@ -136,8 +136,8 @@ def main():
 
     root = Path(args.repo_root)
     backlog = bk.load_config(root)["paths"]["backlog_dir"].strip("/")
-    planned_path = root / backlog / "features-planned.md"
-    implemented_path = root / backlog / "features-implemented.md"
+    planned_path = bk.backlog_path(root) / "features-planned.md"
+    implemented_path = bk.backlog_path(root) / "features-implemented.md"
 
     if not planned_path.exists():
         print(json.dumps({"error": "features-planned.md not found"}))
@@ -191,7 +191,7 @@ def main():
         print(json.dumps({"error": "no pending or in-progress features in the backlog"}))
         return
 
-    missing_briefs = [c["brief_file"] for c in candidates if not (root / c["brief_file"]).is_file()]
+    missing_briefs = [c["brief_file"] for c in candidates if not (bk.backlog_path(root) / c["brief_file"][len(backlog):].lstrip("/")).is_file()]
 
     candidates_by_number = {}
     for c in candidates:
