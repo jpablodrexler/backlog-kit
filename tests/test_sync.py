@@ -193,6 +193,29 @@ class SyncTest(unittest.TestCase):
         self.assertEqual(sorted(out["updated"]), ["feature 1", "feature 2"])
         self.assertNotIn("Depends on", self.issue("Feature 2")["body"])
 
+    def test_a_fix_order_note_goes_on_both_bugs(self):
+        path = self.b / "bugs-open.md"
+        path.write_text(path.read_text() + "\n## Recommended fix order\n\n- BUG-002 — nope; fix it together with BUG-001\n")
+        bs.migrate(self.root, self.cfg, delay=0)
+        one, two = self.issue("BUG-001")["number"], self.issue("BUG-002")["number"]
+        url = "https://github.com/o/r/issues/"
+        self.assertIn(f"together with [BUG-001]({url}{one}#bk-ref)", self.issue("BUG-002")["body"])
+        self.assertIn(f"- Related (fix order): [BUG-002]({url}{two})", self.issue("BUG-001")["body"])
+
+    def test_dependency_history_of_delivered_features_is_shown(self):
+        path = self.b / "features-implemented.md"
+        path.write_text(path.read_text() + "\n## Dependencies (Historical)\n\n### Implementation notes\n\n"
+                        "**Feature 1 → Features 2 + 7** (resolved)\n\nIt reuses the dialog.\n")
+        before = path.read_text()
+        bs.migrate(self.root, self.cfg, delay=0)
+        body = self.issue("Feature 1")["body"]
+        two = self.issue("Feature 2")["number"]
+        self.assertIn(f"- Depends on: [Feature 2: two](https://github.com/o/r/issues/{two})", body)
+        self.assertIn("- Depends on: Feature 7", body)
+        self.assertIn("- It reuses the dialog.", body)
+        bs.pull(self.root, self.cfg, force=True)
+        self.assertEqual(path.read_text(), before)          # the history stays in the file
+
     def test_push_closes_an_archived_feature_and_creates_a_new_bug(self):
         bs.migrate(self.root, self.cfg, delay=0)
         bs.pull(self.root, self.cfg)
