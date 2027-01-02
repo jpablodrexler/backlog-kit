@@ -3,7 +3,7 @@
 Versions follow the plugin version in `.claude-plugin/plugin.json`. Design notes behind each change are in [DESIGN.md](DESIGN.md).
 
 ## 0.13.0
-- **The backlog can be kept in GitHub issues (`[backlog] storage = "github"`, per project):** one issue per feature (label `feature`) and per bug (label `bug`); finished items are closed. The backlog files become an ignored working copy that the new `backlog_sync.py` pulls and pushes, so the skills and their scripts work as before; legends, dependencies and the recommended order stay in git under `<backlog>/templates/`. `backlog_sync.py migrate` moves a file backlog over. Needs the `gh` CLI. The default, `files`, is unchanged.
+- **The backlog can be kept in GitHub issues (`[backlog] storage = "github"`, per project):** one issue per feature (label `feature`) and per bug (label `bug`); finished items are closed. The issues are the only source: the backlog files are generated from them by the new `backlog_sync.py` (`pull`, `push`), are not committed, and the skills and their scripts work as before. Dependencies and the recommended order are sections of each item (`## Dependencies`, `## Order`). `backlog_sync.py migrate` moves a file backlog over. Needs the `gh` CLI. The default, `files`, is unchanged.
 
 ## Unreleased
 - **Batch branch names keep today's date (`features-batch-development`, `bugs-batch-fix`):** when the default `feature/batch-<date>` or `fix/bug-batch-<date>` is taken, the next free `-2`, `-3` suffix is used; the date is never moved to get a free name.

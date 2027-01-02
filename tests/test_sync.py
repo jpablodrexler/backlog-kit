@@ -74,6 +74,11 @@ class FakeGitHub:
         return dict(self.issues[n])
 
 
+def said(items):
+    """What the items say: a missing cell is an empty one."""
+    return {k: bs.digest(v) for k, v in items.items()}
+
+
 class SyncTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -97,21 +102,6 @@ class SyncTest(unittest.TestCase):
     def issue(self, title_start):
         return next(i for i in self.hub.issues.values() if i["title"].startswith(title_start))
 
-    def test_migrate_then_pull_gives_the_same_files(self):
-        out = bs.migrate(self.root, self.cfg, delay=0)
-        self.assertEqual(out["created"], 4)
-        self.assertEqual({i["labels"][0] for i in self.hub.issues.values()}, {"feature", "bug"})
-        self.assertEqual(self.issue("Feature 2")["state"], "open")
-        self.assertEqual(self.issue("Feature 1")["state_reason"], "completed")
-        self.assertEqual(self.issue("BUG-001: It broke")["state"], "closed")
-        self.assertEqual(self.issue("BUG-002")["state_reason"], "not_planned")
-        for name in self.files:
-            if "/" in name or name.endswith(".md"):
-                (self.b / name).unlink()
-        bs.pull(self.root, self.cfg, force=True)
-        for name, text in self.files.items():
-            self.assertEqual((self.b / name).read_text(encoding="utf-8"), text, name)
-
     def test_two_bugs_that_share_an_id_get_an_issue_each(self):
         path = self.b / "bugs-fixed.md"
         path.write_text(path.read_text() + "| [BUG-001](bugs/BUG-001.md) | S4 | 2026-01-09 | Other. |\n")
@@ -120,10 +110,69 @@ class SyncTest(unittest.TestCase):
         self.assertEqual(bs.migrate(self.root, self.cfg, delay=0)["created"], 5)
         self.assertIn("B.", self.issue("BUG-001: Another one")["body"])
         self.assertNotIn("A.", self.issue("BUG-001: Another one")["body"])
-        before = path.read_text()
+        before = bs.read_items(self.b)
         bs.pull(self.root, self.cfg, force=True)
-        self.assertEqual(path.read_text(), before)
+        self.assertEqual(said(bs.read_items(self.b)), said(before))
         self.assertEqual((self.b / "bugs/BUG-001.md").read_text(), shared)
+
+    def test_migrate_then_pull_gives_the_same_items(self):
+        out = bs.migrate(self.root, self.cfg, delay=0)
+        self.assertEqual(out["created"], 4)
+        self.assertEqual({i["labels"][0] for i in self.hub.issues.values()}, {"feature", "bug"})
+        self.assertEqual(self.issue("Feature 2")["state"], "open")
+        self.assertEqual(self.issue("Feature 1")["state_reason"], "completed")
+        self.assertEqual(self.issue("BUG-001: It broke")["state"], "closed")
+        self.assertEqual(self.issue("BUG-002")["state_reason"], "not_planned")
+        before = bs.read_items(self.b)
+        for name in self.files:
+            (self.b / name).unlink()
+        bs.pull(self.root, self.cfg, force=True)              # from the issues alone
+        self.assertEqual(said(bs.read_items(self.b)), said(before))
+
+    def test_what_the_files_say_outside_the_rows_moves_to_the_issues(self):
+        planned = self.b / "features-planned.md"
+        planned.write_text(planned.read_text() + "\n## Dependencies\n\n### Hard implementation dependencies\n\n"
+                           "**Feature 2 → Feature 1** (done)\n\nIt reuses the dialog.\n\n"
+                           "### Recommended implementation order\n\n- `two` (#2) — small first.\n")
+        bugs = self.b / "bugs-open.md"
+        bugs.write_text(bugs.read_text() + "\n## Recommended fix order\n\n- BUG-002 — fix it with BUG-001\n")
+        self.assertEqual(bs.migrate(self.root, self.cfg, delay=0)["lines_left_in_git_only"], [])
+        one = self.issue("Feature 1")["number"]
+        body = self.issue("Feature 2")["body"]
+        self.assertIn(f"- Depends on: [Feature 1](https://github.com/o/r/issues/{one}#bk-ref)", body)
+        self.assertIn("## Order\n\nPosition: 1\n\nsmall first.", body)
+        self.assertIn("It reuses the dialog.", body)
+        self.assertIn("Related in the fix order to [BUG-002](", self.issue("BUG-001")["body"])
+        for name in self.files:
+            (self.b / name).unlink()
+        bs.pull(self.root, self.cfg, force=True)
+        text = planned.read_text()
+        self.assertIn("**Feature 2 → Feature 1**", text)
+        self.assertIn("- `two` (#2) — small first.", text)
+        self.assertEqual(bk.hard_dependencies(text.split("\n")), [("2", "1")])
+
+    def test_a_dependency_typed_on_github_is_read(self):
+        bs.migrate(self.root, self.cfg, delay=0)
+        one, two = self.issue("Feature 1"), self.issue("Feature 2")
+        two["body"] += f"\n## Dependencies\n\n- Depends on: #{one['number']}\n"
+        two["updated_at"] = "edited"
+        bs.pull(self.root, self.cfg, force=True)
+        lines = (self.b / "features-planned.md").read_text().split("\n")
+        self.assertEqual(bk.hard_dependencies(lines), [("2", "1")])
+        bs.push(self.root, self.cfg, delay=0)
+        path = self.b / "features/002-two.md"
+        path.write_text(path.read_text() + "\nMore.\n")
+        bs.push(self.root, self.cfg, delay=0)
+        self.assertIn(f"- Depends on: #{one['number']}\n", self.issue("Feature 2")["body"])   # still a link
+
+    def test_a_backlog_that_starts_empty_needs_no_migration(self):
+        for name in self.files:
+            (self.b / name).unlink()
+        self.assertEqual(bs.pull(self.root, self.cfg)["pulled"], 0)
+        bugs = self.b / "bugs-open.md"
+        bugs.write_text(bugs.read_text().replace("| --- | --- | --- | --- | --- | --- | --- |",
+                        "| --- | --- | --- | --- | --- | --- | --- |\n| BUG-001 | S2 | x | local | ⬜ Open | | Broke. |"))
+        self.assertEqual(bs.push(self.root, self.cfg, delay=0)["created"], ["bug BUG-001"])
 
     def test_migrate_again_changes_nothing(self):
         bs.migrate(self.root, self.cfg, delay=0)
@@ -146,7 +195,7 @@ class SyncTest(unittest.TestCase):
         brief = self.b / "features/001-one.md"
         brief.write_text("# Feature 1 — one\n\nSee [two](002-x.md), [bug](../bugs/BUG-001.md) and "
                          "[two](features/002-two.md).\n")
-        before = (path.read_text(), brief.read_text())
+        before = bs.read_items(self.b)
         bs.migrate(self.root, self.cfg, delay=0)
         body = self.issue("Feature 1")["body"]
         self.assertIn("brief<!--bk-link:features/001-one.md-->", body)
@@ -154,7 +203,7 @@ class SyncTest(unittest.TestCase):
         two = self.issue("Feature 2")["number"]
         self.assertIn(f"https://github.com/o/r/issues/{two}#bk:features/002-two.md", body)
         bs.pull(self.root, self.cfg, force=True)
-        self.assertEqual((path.read_text(), brief.read_text()), before)
+        self.assertEqual(said(bs.read_items(self.b)), said(before))
 
     def test_items_named_in_the_text_link_to_their_issues(self):
         brief = self.b / "features/001-one.md"
@@ -173,49 +222,6 @@ class SyncTest(unittest.TestCase):
         bs.pull(self.root, self.cfg, force=True)
         self.assertEqual(brief.read_text(), text)
 
-    def test_dependencies_are_links_between_the_issues(self):
-        path = self.b / "features-planned.md"
-        path.write_text(path.read_text() + "\n## Dependencies\n\n### Hard implementation dependencies\n\n"
-                        "**Feature 2 → Feature 1** (done)\n")
-        bs.migrate(self.root, self.cfg, delay=0)
-        one, two = self.issue("Feature 1")["number"], self.issue("Feature 2")["number"]
-        url = "https://github.com/o/r/issues/"
-        self.assertIn(f"- Depends on (hard): [Feature 1: one]({url}{one})", self.issue("Feature 2")["body"])
-        self.assertIn(f"- Needed by (hard): [Feature 2: two]({url}{two})", self.issue("Feature 1")["body"])
-        for issue in self.hub.issues.values():                  # a signature added by the environment
-            issue["body"] += "\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_"
-        self.assertEqual(bs.migrate(self.root, self.cfg, delay=0)["unchanged"], 4)
-        brief = (self.b / "features/002-two.md").read_text()
-        bs.pull(self.root, self.cfg, force=True)
-        self.assertEqual((self.b / "features/002-two.md").read_text(), brief)
-        path.write_text(path.read_text().replace("**Feature 2 → Feature 1** (done)", "none"))
-        out = bs.push(self.root, self.cfg, delay=0)
-        self.assertEqual(sorted(out["updated"]), ["feature 1", "feature 2"])
-        self.assertNotIn("Depends on", self.issue("Feature 2")["body"])
-
-    def test_a_fix_order_note_goes_on_both_bugs(self):
-        path = self.b / "bugs-open.md"
-        path.write_text(path.read_text() + "\n## Recommended fix order\n\n- BUG-002 — nope; fix it together with BUG-001\n")
-        bs.migrate(self.root, self.cfg, delay=0)
-        one, two = self.issue("BUG-001")["number"], self.issue("BUG-002")["number"]
-        url = "https://github.com/o/r/issues/"
-        self.assertIn(f"together with [BUG-001]({url}{one}#bk-ref)", self.issue("BUG-002")["body"])
-        self.assertIn(f"- Related (fix order): [BUG-002]({url}{two})", self.issue("BUG-001")["body"])
-
-    def test_dependency_history_of_delivered_features_is_shown(self):
-        path = self.b / "features-implemented.md"
-        path.write_text(path.read_text() + "\n## Dependencies (Historical)\n\n### Implementation notes\n\n"
-                        "**Feature 1 → Features 2 + 7** (resolved)\n\nIt reuses the dialog.\n")
-        before = path.read_text()
-        bs.migrate(self.root, self.cfg, delay=0)
-        body = self.issue("Feature 1")["body"]
-        two = self.issue("Feature 2")["number"]
-        self.assertIn(f"- Depends on: [Feature 2: two](https://github.com/o/r/issues/{two})", body)
-        self.assertIn("- Depends on: Feature 7", body)
-        self.assertIn("- It reuses the dialog.", body)
-        bs.pull(self.root, self.cfg, force=True)
-        self.assertEqual(path.read_text(), before)          # the history stays in the file
-
     def test_push_closes_an_archived_feature_and_creates_a_new_bug(self):
         bs.migrate(self.root, self.cfg, delay=0)
         bs.pull(self.root, self.cfg)
@@ -223,7 +229,10 @@ class SyncTest(unittest.TestCase):
         planned.write_text("\n".join(ln for ln in planned.read_text().split("\n") if "`two`" not in ln))
         done.write_text(done.read_text() + "| 2 | `two` | P1 | [brief](features/002-two.md) · archived 2026-02-01 |\n")
         bugs = self.b / "bugs-open.md"
-        bugs.write_text(bugs.read_text() + "| [BUG-003](bugs/BUG-003.md) | S2 | ⬜ Open | New. |\n")
+        lines = bugs.read_text().split("\n")
+        at = next(n for n, ln in enumerate(lines) if ln.startswith("| ---")) + 1
+        lines.insert(at, "| [BUG-003](bugs/BUG-003.md) | S2 | | | ⬜ Open | | New. |")
+        bugs.write_text("\n".join(lines))
         (self.b / "bugs/BUG-003.md").write_text("# BUG-003 — New\n")
         with self.assertRaises(bs.SyncError):
             bs.pull(self.root, self.cfg)                    # would lose the changes
