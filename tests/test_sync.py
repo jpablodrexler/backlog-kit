@@ -87,6 +87,18 @@ def moved(items):
     return bs.renumber(items, {key: remote[key]["number"] for key in items})
 
 
+class WrappedLinkTest(unittest.TestCase):
+    def test_own_links_put_in_code_are_read_as_links(self):
+        url = "https://github.com/o/r/blob/develop/openspec/a.md#bk"
+        self.assertEqual(bs.plain(f"[spec](`` {url} ``)"), f"[spec]({url})\n")
+        refs = "[BUG-1](https://github.com/o/r/issues/1#bk-ref)/[BUG-2](https://github.com/o/r/issues/2#bk-ref)"
+        self.assertEqual(bs.plain(f"as `` {refs} `` does"), f"as {refs} does\n")
+
+    def test_other_code_is_left_alone(self):
+        for text in ("`` a ` b ``", "`` https://example.com/x#bk ``"):
+            self.assertEqual(bs.plain(text), text + "\n")
+
+
 class SyncTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
