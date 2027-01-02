@@ -107,7 +107,7 @@ class SyncTest(unittest.TestCase):
         self.b = self.root / "docs/backlog"
         (self.b / "features").mkdir(parents=True)
         (self.b / "bugs").mkdir()
-        (self.root / ".backlog-kit.toml").write_text('[backlog]\nstorage = "github"\nrepo = "o/r"\n')
+        (self.root / ".backlog-kit.toml").write_text('[backlog]\nstorage = "github"\nrepo = "o/r"\n', encoding="utf-8")
         self.files = {"features-planned.md": PLANNED, "features-implemented.md": DONE,
                       "bugs-open.md": OPEN, "bugs-fixed.md": FIXED,
                       "features/001-one.md": "# Feature 1 — one\n\nText.\n", "features/002-two.md": BRIEF + "\n",
@@ -157,15 +157,15 @@ class SyncTest(unittest.TestCase):
 
     def test_two_bugs_that_share_an_id_get_an_issue_each(self):
         path = self.b / "bugs-fixed.md"
-        path.write_text(path.read_text() + "| [BUG-001](bugs/BUG-001.md) | S4 | 2026-01-09 | Other. |\n")
+        path.write_text(path.read_text(encoding="utf-8") + "| [BUG-001](bugs/BUG-001.md) | S4 | 2026-01-09 | Other. |\n", encoding="utf-8")
         shared = "# BUG-001 — It broke\n\nA.\n\n# BUG-001 — Another one\n\nB.\n"
-        (self.b / "bugs/BUG-001.md").write_text(shared)
+        (self.b / "bugs/BUG-001.md").write_text(shared, encoding="utf-8")
         self.assertEqual(bs.migrate(self.root, self.cfg, delay=0)["created"], 5)
         self.assertIn("B.", self.issue("BUG-001~2")["body"])
         self.assertNotIn("A.", self.issue("BUG-001~2")["body"])
         before = bs.read_items(self.b)
         self.assertEqual(said(self.read()), said(moved(before)))
-        files = [(self.view() / f"bugs/BUG-{self.issue(i)['number']}.md").read_text() for i in ("BUG-001", "BUG-001~2")]
+        files = [(self.view() / f"bugs/BUG-{self.issue(i)['number']}.md").read_text(encoding="utf-8") for i in ("BUG-001", "BUG-001~2")]
         self.assertEqual(files, [f"# BUG-{self.issue(i)['number']} — {t}\n" for i, t in
                                  (("BUG-001", "It broke\n\nA."), ("BUG-001~2", "Another one\n\nB."))])
 
@@ -186,11 +186,11 @@ class SyncTest(unittest.TestCase):
 
     def test_what_the_files_say_outside_the_rows_moves_to_the_issues(self):
         planned = self.b / "features-planned.md"
-        planned.write_text(planned.read_text() + "\n## Dependencies\n\n### Hard implementation dependencies\n\n"
+        planned.write_text(planned.read_text(encoding="utf-8") + "\n## Dependencies\n\n### Hard implementation dependencies\n\n"
                            "**Feature 2 → Feature 1** (done)\n\nIt reuses the dialog.\n\n"
-                           "### Recommended implementation order\n\n- `two` (#2) — small first.\n")
+                           "### Recommended implementation order\n\n- `two` (#2) — small first.\n", encoding="utf-8")
         bugs = self.b / "bugs-open.md"
-        bugs.write_text(bugs.read_text() + "\n## Recommended fix order\n\n- BUG-002 — fix it with BUG-001\n")
+        bugs.write_text(bugs.read_text(encoding="utf-8") + "\n## Recommended fix order\n\n- BUG-002 — fix it with BUG-001\n", encoding="utf-8")
         self.assertEqual(bs.migrate(self.root, self.cfg, delay=0)["lines_left_in_git_only"], [])
         one, two = self.issue("Feature 1")["number"], self.issue("Feature 2")["number"]
         body = self.issue("Feature 2")["body"]
@@ -198,7 +198,7 @@ class SyncTest(unittest.TestCase):
         self.assertIn("## Order\n\nPosition: 1\n\nsmall first.", body)
         self.assertIn("It reuses the dialog.", body)
         self.assertIn(f"Related in the fix order to [BUG-{self.issue('BUG-002')['number']}](", self.issue("BUG-001")["body"])
-        text = (self.view() / "features-planned.md").read_text()
+        text = (self.view() / "features-planned.md").read_text(encoding="utf-8")
         self.assertIn(f"**Feature {two} → Feature {one}**", text)
         self.assertIn(f"- `two` (#{two}) — small first.", text)
         self.assertEqual(bk.hard_dependencies(text.split("\n")), [(str(two), str(one))])
@@ -208,7 +208,7 @@ class SyncTest(unittest.TestCase):
         one, two = self.issue("Feature 1"), self.issue("Feature 2")
         two["body"] += f"\n## Dependencies\n\n- Depends on: #{one['number']}\n"
         two["updated_at"] = "edited"
-        lines = (self.view() / "features-planned.md").read_text().split("\n")
+        lines = (self.view() / "features-planned.md").read_text(encoding="utf-8").split("\n")
         self.assertEqual(bk.hard_dependencies(lines), [(str(two["number"]), str(one["number"]))])
         bs.edit(self.root, self.cfg, str(two["number"]), append="More.", delay=0)
         n = one["number"]
@@ -239,10 +239,10 @@ class SyncTest(unittest.TestCase):
     def test_no_old_id_is_left_in_the_text(self):
         brief = self.b / "features/001-one.md"
         brief.write_text("# Feature 1 — one\n\nAfter #2, 2 (`a-b`, done) and post-BUG-001; PR #2 stays.\n\n"
-                         "```yaml\nx: 1   # feature #2\n```\n")
+                         "```yaml\nx: 1   # feature #2\n```\n", encoding="utf-8")
         bs.migrate(self.root, self.cfg, delay=0)
         two, bug = self.issue("Feature 2")["number"], self.issue("BUG-001")["number"]
-        text = (self.view() / f"features/{self.issue('Feature 1')['number']}-one.md").read_text()
+        text = (self.view() / f"features/{self.issue('Feature 1')['number']}-one.md").read_text(encoding="utf-8")
         self.assertIn(f"After #{two}, {two} (`a-b`, done) and post-BUG-{bug}; PR #2 stays.", text)
         self.assertIn(f"# feature #{two}\n", text)
 
@@ -262,11 +262,11 @@ class SyncTest(unittest.TestCase):
 
     def test_links_work_from_the_issue_page(self):
         path = self.b / "features-implemented.md"
-        path.write_text(path.read_text().replace("(features/001-one.md) ·",
-                                                 "(features/001-one.md) · [spec](../../openspec/p.md) ·"))
+        path.write_text(path.read_text(encoding="utf-8").replace("(features/001-one.md) ·",
+                                                 "(features/001-one.md) · [spec](../../openspec/p.md) ·"), encoding="utf-8")
         brief = self.b / "features/001-one.md"
         brief.write_text("# Feature 1 — one\n\nSee [two](002-x.md), [bug](../bugs/BUG-001.md) and "
-                         "[two](features/002-two.md).\n")
+                         "[two](features/002-two.md).\n", encoding="utf-8")
         before = bs.read_items(self.b)
         bs.migrate(self.root, self.cfg, delay=0)
         body = self.issue("Feature 1")["body"]
@@ -280,7 +280,7 @@ class SyncTest(unittest.TestCase):
     def test_items_named_in_the_text_link_to_their_issues(self):
         brief = self.b / "features/001-one.md"
         text = "# Feature 1 — one\n\nBefore BUG-002, after feature 2 and `two` (#2); not `BUG-001`, not Feature 9.\n"
-        brief.write_text(text)
+        brief.write_text(text, encoding="utf-8")
         bs.migrate(self.root, self.cfg, delay=0)
         body = self.issue("Feature 1")["body"]
         url = "https://github.com/o/r/issues/"
@@ -293,7 +293,7 @@ class SyncTest(unittest.TestCase):
         self.assertIn(f"`BUG-{old}`, not Feature 9", body)             # renamed, but no link inside code
         self.assertIn("# <!--bk-id-->one\n", body)                        # never itself
         self.assertEqual(bs.migrate(self.root, self.cfg, delay=0)["unchanged"], 4)
-        self.assertEqual((self.view() / f"features/{one}-one.md").read_text(),
+        self.assertEqual((self.view() / f"features/{one}-one.md").read_text(encoding="utf-8"),
                          f"# Feature {one} — one\n\nBefore BUG-{bug}, after feature {two} and `two` (#{two}); "
                          f"not `BUG-{old}`, not Feature 9.\n")
 
@@ -310,7 +310,7 @@ class SyncTest(unittest.TestCase):
         out = bs.save(self.root, self.cfg, [path], delay=0)
         self.assertEqual((out["created"], out["ids"]), (["bug BUG-105"], {"BUG-new": "BUG-105"}))
         self.assertEqual((self.hub.issues[105]["state"], self.hub.issues[105]["title"]), ("open", "New"))
-        self.assertEqual((self.view() / "bugs/BUG-105.md").read_text(), "# BUG-105 — New\n")
+        self.assertEqual((self.view() / "bugs/BUG-105.md").read_text(encoding="utf-8"), "# BUG-105 — New\n")
         self.assertFalse((self.view() / "bugs/BUG-new.md").exists())
 
     def test_new_items_that_name_each_other_get_their_numbers(self):
@@ -322,9 +322,9 @@ class SyncTest(unittest.TestCase):
         self.assertEqual(bs.save(self.root, self.cfg, paths, delay=0)["ids"],
                          {"feature new": "101", "feature new2": "102"})
         self.assertIn("- Depends on: [Feature 101](", self.hub.issues[102]["body"])
-        lines = (self.view() / "features-planned.md").read_text().split("\n")
+        lines = (self.view() / "features-planned.md").read_text(encoding="utf-8").split("\n")
         self.assertEqual(bk.hard_dependencies(lines), [("102", "101")])
-        self.assertEqual((self.view() / "features/102-second.md").read_text().split("\n")[0], "# Feature 102 — second")
+        self.assertEqual((self.view() / "features/102-second.md").read_text(encoding="utf-8").split("\n")[0], "# Feature 102 — second")
 
     def test_a_change_on_github_since_it_was_shown_is_a_conflict(self):
         bs.migrate(self.root, self.cfg, delay=0)
@@ -345,21 +345,21 @@ class SyncTest(unittest.TestCase):
     def test_the_view_reads_issues_and_never_the_files_on_disk(self):
         bs.migrate(self.root, self.cfg, delay=0)
         two = self.issue("Feature 2")["number"]
-        (self.b / "features-planned.md").write_text("stale")
-        (self.b / "definition-of-done.md").write_text("done\n")
+        (self.b / "features-planned.md").write_text("stale", encoding="utf-8")
+        (self.b / "definition-of-done.md").write_text("done\n", encoding="utf-8")
         view = self.view()
-        self.assertIn("`two`", (view / "features-planned.md").read_text())
+        self.assertIn("`two`", (view / "features-planned.md").read_text(encoding="utf-8"))
         self.assertEqual([p.name for p in (view / "features").glob("*.md")],
                          sorted([f"{two}-two.md", f"{self.issue('Feature 1')['number']}-one.md"]))
-        self.assertEqual((view / "definition-of-done.md").read_text(), "done\n")
+        self.assertEqual((view / "definition-of-done.md").read_text(encoding="utf-8"), "done\n")
         with self.assertRaises(TypeError):
             open(view / "features-planned.md")
 
     def test_with_markdown_storage_the_files_are_the_backlog(self):
-        (self.root / ".backlog-kit.toml").write_text('[backlog]\nstorage = "files"\n')
+        (self.root / ".backlog-kit.toml").write_text('[backlog]\nstorage = "files"\n', encoding="utf-8")
         folder = self.view()
         self.assertEqual(folder, self.b)
-        self.assertEqual((folder / "features-planned.md").read_text(), PLANNED)
+        self.assertEqual((folder / "features-planned.md").read_text(encoding="utf-8"), PLANNED)
         self.assertEqual(self.hub.clock, 0)                              # GitHub was never asked
 
 
