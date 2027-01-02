@@ -174,6 +174,10 @@ class SyncTest(unittest.TestCase):
                         "| --- | --- | --- | --- | --- | --- | --- |\n| BUG-001 | S2 | x | local | ⬜ Open | | Broke. |"))
         self.assertEqual(bs.push(self.root, self.cfg, delay=0)["created"], ["bug BUG-001"])
 
+    def test_code_rewritten_on_the_way_in_is_read_as_it_was(self):
+        stored = 'Show `` \u02cb&lt;img src="data:x"&gt;\u02cb `` here.\n'
+        self.assertEqual(bs.plain(stored), 'Show `<img src="data:x">` here.\n')
+
     def test_migrate_again_changes_nothing(self):
         bs.migrate(self.root, self.cfg, delay=0)
         out = bs.migrate(self.root, self.cfg, delay=0)
