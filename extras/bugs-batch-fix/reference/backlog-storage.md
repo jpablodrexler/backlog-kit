@@ -27,7 +27,7 @@ A draft is a temporary file **outside the repository** (the scratchpad or a temp
 
 ## An issue
 
-The title is the change name (a feature) or the summary (a bug), without the id. The body starts with a table of the row's cells, followed by the brief or the details text. Open items are open issues; implemented and fixed ones are closed as completed, and `Won't fix` or `Cannot reproduce` ones as not planned. Do not edit the marker comments in the body: they are how the scripts recognise the item.
+The title is the change name (a feature) or the summary (a bug), without the id. The body starts with a table of the row's cells, followed by the brief or the details text. The id and the file name are not in that table: they follow from the issue number (and a feature's change name), and `show` fills them in. Open items are open issues; implemented and fixed ones are closed as completed, and `Won't fix` or `Cannot reproduce` ones as not planned. Do not edit the marker comments in the body: they are how the scripts recognise the item.
 
 The tables `show` prints have no column legend. Use these values: Priority `P0`-`P3`, Effort `1`, `2`, `3`, `5`, `8`, `13`, Severity `S1`-`S4`, bug Status `⬜ Open`, `🔶 In Progress`, `✅ Fixed`, `🚫 Won't fix` or `❓ Cannot reproduce`. For Area and Environment, use the values the project's other items use.
 

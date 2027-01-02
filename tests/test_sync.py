@@ -342,6 +342,31 @@ class SyncTest(unittest.TestCase):
         self.assertEqual(len(self.read()), 3)
         self.assertFalse((self.view() / f"features/{self.issue('Feature 2')['number']}-two.md").exists())
 
+    def test_an_issue_stores_no_id_or_file_name_and_reading_gives_them(self):
+        bs.migrate(self.root, self.cfg, delay=0)
+        for issue in self.hub.issues.values():
+            self.assertNotRegex(issue["body"], r"(?m)^\| (File|#|Bug ID) \|")
+        items = self.read()
+        two = str(self.issue("Feature 2")["number"])
+        self.assertEqual((items[("feature", two)]["row"]["#"], items[("feature", two)]["file"]), (two, f"{two}-two.md"))
+        bug = f"BUG-{self.issue('BUG-001')['number']}"
+        self.assertEqual((items[("bug", bug)]["row"]["Bug ID"], items[("bug", bug)]["file"]),
+                         (f"[{bug}](bugs/{bug}.md)", f"{bug}.md"))
+
+    def test_a_new_item_that_names_no_other_is_written_once(self):
+        bs.migrate(self.root, self.cfg, delay=0)
+        path = self.new_draft("feature", "new", {"Change name": "`lone`", "Priority": "P2"}, "# Feature new — lone\n\nText.")
+        before, writes = self.hub.clock, []
+        real = bs.gh
+        self.addCleanup(setattr, bs, "gh", real)
+        bs.gh = lambda args, payload=None, tries=8: (writes.append(args[1]) if args[0] == "-X" else None,
+                                                     real(args, payload))[1]
+        number = int(bs.save(self.root, self.cfg, [path], delay=0)["ids"]["feature new"])
+        self.assertEqual(writes, ["POST"])
+        item = self.read()[("feature", str(number))]
+        self.assertEqual((item["row"]["#"], item["file"]), (str(number), f"{number}-lone.md"))
+        self.assertTrue(item["text"].startswith(f"# Feature {number} — lone"))
+
     def test_the_view_reads_issues_and_never_the_files_on_disk(self):
         bs.migrate(self.root, self.cfg, delay=0)
         two = self.issue("Feature 2")["number"]

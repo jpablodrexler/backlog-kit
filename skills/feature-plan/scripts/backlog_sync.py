@@ -500,8 +500,30 @@ def state_of(item):
     return "open", None
 
 
-def render(kind, ident, item, marker=None):
-    """(title, body, state, state_reason) of the issue of an item."""
+def id_column(kind):
+    return "#" if kind == "feature" else "Bug ID"
+
+
+def file_of(kind, ident, row):
+    """The name of an item's details file, which follows from its id (and a feature's change name)."""
+    if kind == "bug":
+        return f"{ident}.md"
+    return f"{number_of(ident):03d}-{bk.strip_backticks(row.get('Change name', ''))}.md"
+
+
+def derive(kind, ident, fields, text):
+    """(file, row) of an item whose issue leaves out what its number already says."""
+    file = file_of(kind, ident, fields) if text else ""
+    cell = f"[{ident}](bugs/{file})" if kind == "bug" and file else ident
+    if kind == "feature" and file:                         # a link to its brief under an earlier change name
+        own = re.compile(rf"features/(?:0*{ident}|new\d*)-[\w-]+\.md")
+        fields = {k: v if k == PREVIOUS else own.sub(f"features/{file}", v) for k, v in fields.items()}
+    return file, {id_column(kind): cell, **fields}
+
+
+def render(kind, ident, item, marker=None, final=False):
+    """(title, body, state, state_reason) of the issue of an item. `final`: the item's id is its issue number,
+    or is to be given by it, so the id and the file name are left out and worked out when read."""
     own = f"{DIRS[kind]}/{item['file']}" if item["file"] else ""
     me = (kind, base_id(ident))
 
@@ -513,6 +535,8 @@ def render(kind, ident, item, marker=None):
         text = "# " + NO_ID + text[len(heading_id(kind, ident)):]
 
     fields = [("Table", item["table"]), ("File", item["file"])] + list(item["row"].items())
+    if final:
+        fields = [(k, v) for k, v in fields if k not in ("File", id_column(kind))]
     body = (f"<!-- backlog-kit:item {kind} {marker or origin(kind, item, ident)} -->\n| Field | Value |\n| --- | --- |\n"
             + "".join(f"| {k} | {v if k in ('Change name', PREVIOUS) else out(v)} |\n" for k, v in fields)
             + f"{FIELDS_END}\n\n" + out(text) + "\n")
@@ -541,7 +565,10 @@ def parse_body(body, kind, ident):
     text = unguard(text).strip("\n")
     if text.startswith("# " + NO_ID):
         text = heading_id(kind, ident) + text[len("# " + NO_ID):]
-    return {"table": fields.pop("Table"), "file": fields.pop("File", ""), "row": fields, "text": text}
+    table, file = fields.pop("Table"), fields.pop("File", "")
+    if id_column(kind) not in fields:
+        file, fields = derive(kind, ident, fields, text)
+    return {"table": table, "file": file, "row": fields, "text": text}
 
 
 def sort_key(table, kind, ident, item):
@@ -731,7 +758,7 @@ def ensure_labels(repo):
 
 def write_issue(repo, number, kind, ident, item):
     """Update the issue of an item; returns it."""
-    title, body, state, reason = render(kind, ident, item)
+    title, body, state, reason = render(kind, ident, item, final=True)
     payload = {"title": title, "body": body, "state": state}
     if reason:
         payload["state_reason"] = reason
@@ -766,9 +793,10 @@ def store(root, cfg, drafts, dry_run=False, delay=1.0):
         out["updated"] = [f"{k} {i}" for k, i in changed if (k, i) not in new]
         return out
     ensure_labels(repo)
-    made = {}
+    made, posted = {}, {}
     for kind, ident in new:
-        title, body, _, _ = render(kind, ident, items[(kind, ident)])
+        title, body, _, _ = render(kind, ident, items[(kind, ident)], final=True)
+        posted[(kind, ident)] = (title, body, "open")
         issue = gh(["-X", "POST", f"repos/{repo}/issues"], {"title": title, "body": body, "labels": [kind]})
         time.sleep(delay)
         if issue.get("author_association") not in TRUSTED:
@@ -783,8 +811,10 @@ def store(root, cfg, drafts, dry_run=False, delay=1.0):
     for (kind, ident) in changed:
         number = made.get((kind, ident)) or issues[(kind, ident)]["number"]
         now = (kind, ident_of(kind, number))
-        write_issue(repo, number, *now, items[now])
-        time.sleep(delay)
+        # A new item that names no other new one is already right as created.
+        if posted.get((kind, ident)) != render(*now, items[now], final=True)[:3]:
+            write_issue(repo, number, *now, items[now])
+            time.sleep(delay)
         if (kind, ident) not in made:
             out["updated"].append(f"{kind} {ident}")
     bk.forget_backlog()
@@ -1021,7 +1051,7 @@ def migrate(root, cfg, dry_run=False, delay=8.0):
     for n, key in enumerate(order, 1):
         kind, ident = key[0], ident_of(key[0], remote[key]["number"])
         item, there = renamed[(kind, ident)], remote[key]
-        wanted = render(kind, ident, item, marker=key[1])
+        wanted = render(kind, ident, item, marker=key[1], final=True)
         if plain(there["body"]) == plain(wanted[1]) and there["state"] == wanted[2] and there["title"] == wanted[0]:
             out["unchanged"] += 1
             continue
