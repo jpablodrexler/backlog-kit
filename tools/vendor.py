@@ -27,10 +27,13 @@ CORE = ["feature-plan", "features-next", "features-status", "bug-report",
         "bugs-next", "bugs-status", "decision-record"]          # scripts need the config/table lib
 WORK = ["bug-fix", "feature-development"]                      
 
+STORAGE = ['backlog-cycle', 'backlog-forecast', 'backlog-import', 'backlog-report', 'bug-fix', 'bug-report', 'bugs-archive', 'bugs-next', 'bugs-status', 'bugs-triage', 'feature-development', 'feature-plan', 'features-archive', 'features-next', 'features-status', 'features-triage', 'bugs-batch-fix', 'features-batch-development']  # skills that read or write the backlog
+
 LIB_FOR = {
-    "backlog_kit.py": CORE + ["features-archive", "backlog-report", "bugs-triage", "backlog-import", "features-triage", "backlog-forecast", "backlog-cycle"],
-    "gitread.py": ["gitflow", "backlog-report", "features-triage", "backlog-forecast", "backlog-cycle"],
-    "backlog_history.py": ["backlog-report", "backlog-forecast", "backlog-cycle"],
+    "backlog_sync.py": STORAGE,
+    "backlog_kit.py": STORAGE + CORE + ["features-archive", "backlog-report", "bugs-triage", "backlog-import", "features-triage", "backlog-forecast", "backlog-cycle"],
+    "gitread.py": [*STORAGE, "gitflow", "backlog-report", "features-triage", "backlog-forecast", "backlog-cycle"],
+    "backlog_history.py": [*STORAGE, "backlog-report", "backlog-forecast", "backlog-cycle"],
     "backlog_forecast.py": ["backlog-forecast", "backlog-cycle"],
     "backlog_cycles.py": ["backlog-forecast", "backlog-cycle"],
 }
@@ -39,6 +42,7 @@ SHARED_FOR = {
     "conventions.md": ["docs-sync"],
     "review-gate.md": WORK,
     "long-runs.md": WORK,
+    "backlog-storage.md": STORAGE,
 }
 
 
@@ -56,11 +60,11 @@ def expected():
     out = {}
     for name, skills in LIB_FOR.items():
         text = (KIT / "lib" / name).read_text(encoding="utf-8")
-        for s in skills:
+        for s in dict.fromkeys(skills):
             out[skill_dir(s) / "scripts" / name] = marked(f"lib/{name}", text)
     for md in sorted((KIT / "shared").glob("*.md")):
         text = md.read_text(encoding="utf-8")
-        for s in SHARED_FOR[md.name]:
+        for s in dict.fromkeys(SHARED_FOR[md.name]):
             out[skill_dir(s) / "reference" / md.name] = marked(f"shared/{md.name}", text)
     return out
 

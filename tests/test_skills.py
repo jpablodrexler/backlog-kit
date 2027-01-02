@@ -105,6 +105,11 @@ class SkillLint(unittest.TestCase):
                 body = f.read_text(encoding="utf-8")
                 if f.name == "gitread.py" or f.relative_to(KIT).as_posix() == "tools/release.py":
                     continue        # release.py is run by a person to tag and release; no skill calls it
+                if f.name == "backlog_sync.py":     # talks to GitHub issues: its one command is `gh api`
+                    self.assertEqual(body.count("subprocess.run("), 1)
+                    self.assertIn('cmd = ["gh", "api", *args]', body)
+                    self.assertNotRegex(body, r"os\.system|os\.popen|Popen|\"DELETE\"")
+                    continue
                 self.assertNotRegex(body, r"\bsubprocess\b|os\.system|os\.popen")
 
     def test_gitread_allowlist_has_no_write_subcommand(self):
@@ -152,8 +157,8 @@ class SkillLint(unittest.TestCase):
 
     def test_no_script_imports_outside_stdlib_or_lib(self):
         stdlib_ok = {"argparse", "json", "re", "sys", "pathlib", "copy", "tomllib", "subprocess",
-                     "datetime", "os", "random", "math", "types",
-                     "backlog_kit", "backlog_history", "backlog_forecast", "backlog_cycles", "gitread", "work_scope", "branch_state", "detect_gates", "batch_plan", "batch_report"}
+                     "datetime", "os", "random", "math", "types", "hashlib", "time",
+                     "backlog_kit", "backlog_history", "backlog_forecast", "backlog_cycles", "gitread", "backlog_sync", "work_scope", "branch_state", "detect_gates", "batch_plan", "batch_report"}
         for f in list((KIT / "skills").rglob("*.py")) + list((KIT / "extras").rglob("*.py")):
             with self.subTest(file=str(f.relative_to(KIT))):
                 mods = set(re.findall(r"^(?:import|from)\s+(\w+)", f.read_text(encoding="utf-8"), re.M))

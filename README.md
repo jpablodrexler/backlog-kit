@@ -44,7 +44,7 @@ It doubles as a worked example, so you can see what the files look like before i
 
 ## Why this and not something else
 
-- **Instead of GitHub Issues, Linear or Jira:** the backlog lives in the repo, so Claude reads and updates it with the code, and it shows up in diffs and PRs. There is no sync, API token or second tool. If your team already works in an issue tracker, `backlog-import` pulls open issues in, reviewed one by one.
+- **Instead of GitHub Issues, Linear or Jira:** by default the backlog lives in the repo (a project can [keep it in GitHub issues](shared/backlog-storage.md) instead), so Claude reads and updates it with the code, and it shows up in diffs and PRs. There is no sync, API token or second tool. If your team already works in an issue tracker, `backlog-import` pulls open issues in, reviewed one by one.
 - **Instead of a long `CLAUDE.md` or an ad-hoc prompt:** the workflow is split into small skills with fixed phases and gates. A review always runs, each report is checked before the next step, and every requirement is proven against the spec before the item is archived. A single prompt can skip those steps. These skills can't.
 - **Alongside OpenSpec:** the kit does not replace it. If the repo has an `openspec/` folder, the spec comes from there. Otherwise the feature brief is the spec.
 - **Not a project-management suite:** there are no boards, assignees or notifications. It fits one person, or a small team that is already working in git.
@@ -118,7 +118,7 @@ The skills share a few fixed locations, so every project that uses the kit looks
 
 If your project fits the workflow, use it as is. If not, take ideas from the skills: fork the repo, or copy the `SKILL.md` files into `.claude/skills/` and edit them. They are plain markdown.
 
-Everything is optional. `.backlog-kit.toml` at the repo root has three settings, all documented in [`backlog-kit.example.toml`](backlog-kit.example.toml): the backlog folder (`[paths] backlog_dir`, default `docs/backlog`), the long-lived branches (`[git]`, default `develop` and `main`) and the devices the UI viewport check uses (`[viewports]`, default Galaxy S23 Ultra 384×824 and desktop 1920×1080).
+Everything is optional. `.backlog-kit.toml` at the repo root has four settings, all documented in [`backlog-kit.example.toml`](backlog-kit.example.toml): where the backlog is stored (`[backlog] storage`: `files`, the default, or [`github` issues](shared/backlog-storage.md)), the backlog folder (`[paths] backlog_dir`, default `docs/backlog`), the long-lived branches (`[git]`, default `develop` and `main`) and the devices the UI viewport check uses (`[viewports]`, default Galaxy S23 Ultra 384×824 and desktop 1920×1080).
 
 ## Requirements
 

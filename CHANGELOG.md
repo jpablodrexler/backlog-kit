@@ -2,6 +2,9 @@
 
 Versions follow the plugin version in `.claude-plugin/plugin.json`. Design notes behind each change are in [DESIGN.md](DESIGN.md).
 
+## 0.13.0
+- **The backlog can be kept in GitHub issues (`[backlog] storage = "github"`, per project):** one issue per feature (label `feature`) and per bug (label `bug`); finished items are closed. The backlog files become an ignored working copy that the new `backlog_sync.py` pulls and pushes, so the skills and their scripts work as before; legends, dependencies and the recommended order stay in git under `<backlog>/templates/`. `backlog_sync.py migrate` moves a file backlog over. Needs the `gh` CLI. The default, `files`, is unchanged.
+
 ## Unreleased
 - **Batch branch names keep today's date (`features-batch-development`, `bugs-batch-fix`):** when the default `feature/batch-<date>` or `fix/bug-batch-<date>` is taken, the next free `-2`, `-3` suffix is used; the date is never moved to get a free name.
 - **Review gate: no self-review (`shared/review-gate.md`):** fixes made by any review subagent, the code reviewer included, are checked by a new one (G5), and the orchestrator no longer runs a failed review inline: the gate ends `REVIEW_BLOCKED` and waits. Costs one more review pass when a reviewer fixes something. Vendored into `feature-development` and `bug-fix`.
