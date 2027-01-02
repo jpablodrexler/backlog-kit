@@ -204,7 +204,8 @@ class SyncTest(unittest.TestCase):
             self.assertTrue(item["row"]["Previous id"].startswith("Feature " if kind == "feature" else "BUG-"))
         two = self.issue("Feature 2")
         self.assertIn("| Previous id | Feature 2 |", two["body"])
-        self.assertTrue(two["title"].startswith(f"Feature {two['number']}:"))
+        self.assertEqual(two["title"], "two")
+        self.assertIn("\n# <!--bk-id-->two\n", two["body"])            # no id in the title or the heading
 
     def test_no_old_id_is_left_in_the_text(self):
         brief = self.b / "features/001-one.md"
@@ -263,7 +264,7 @@ class SyncTest(unittest.TestCase):
         self.assertIn(f"`two` ([#<!--bk-->{two}]({url}{two}#bk-ref))", body)
         old = self.issue("BUG-001")["number"]
         self.assertIn(f"`BUG-{old}`, not Feature 9", body)             # renamed, but no link inside code
-        self.assertIn(f"# Feature {one} — one", body)                        # never itself
+        self.assertIn("# <!--bk-id-->one\n", body)                        # never itself
         self.assertEqual(bs.migrate(self.root, self.cfg, delay=0)["unchanged"], 4)
         bs.pull(self.root, self.cfg, force=True)
         self.assertEqual((self.b / f"features/{one}-one.md").read_text(),
@@ -290,7 +291,7 @@ class SyncTest(unittest.TestCase):
         self.assertEqual((out["created"], out["updated"], out["conflicts"]), (["bug BUG-105"], [f"feature {two}"], []))
         self.assertEqual(out["ids"], {"BUG-new": "BUG-105"})
         self.assertEqual(self.hub.issues[two]["state"], "closed")
-        self.assertEqual((self.hub.issues[105]["state"], self.hub.issues[105]["title"]), ("open", "BUG-105: New"))
+        self.assertEqual((self.hub.issues[105]["state"], self.hub.issues[105]["title"]), ("open", "New"))
         self.assertEqual((self.b / "bugs/BUG-105.md").read_text(), "# BUG-105 — New\n")
         self.assertFalse((self.b / "bugs/BUG-new.md").exists())
         self.assertEqual(bs.push(self.root, self.cfg, delay=0)["updated"], [])

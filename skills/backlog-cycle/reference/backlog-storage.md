@@ -21,6 +21,8 @@ With `github`, **the GitHub issues are the only source**: one per feature (label
 
 A feature's id is its issue's number (`390`), a bug's is `BUG-<issue number>`. There is no `max + 1`: a new item is written with the placeholder `new` (`BUG-new`; `next_id.py` returns it, and `new2`... for more than one), in its row, its file name (`features/new-<name>.md`, `bugs/BUG-new.md`), its H1 and any `Depends on`. **Push right away**: it creates the issue, replaces the placeholder everywhere and returns the ids in `"ids"`. Use the returned id from then on (branch names, messages, documents), never the placeholder.
 
+An issue's title and heading carry no id, since GitHub shows the number itself; `pull` writes it back into the H1 of the file.
+
 A migrated item keeps its old id in the `Previous id` column, which is not edited. Commits, specs and documents written before the move use that id.
 
 ## Dependencies, order and notes belong to the item

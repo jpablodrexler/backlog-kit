@@ -75,6 +75,7 @@ REF_RE = re.compile(r"\b(BUG-\d+)\b|\b([Ff]eature #?(\d+))\b|(?<![\w&/\[#])" + N
 ANY_LINK_RE = re.compile(r"(!?\[[^\]\n]*\]\([^)\n]*\)|<!--.*?-->|https?://\S+)")
 DEPENDS_RE = re.compile(r"^\s*[-*]\s*Depends on\b:?(.*)$", re.I)
 PREVIOUS = "Previous id"
+NO_ID = "<!--bk-id-->"                                 # where the H1 of an issue body had the item's id
 PLACEHOLDER_RE = re.compile(r"^(?:BUG-)?new\d*$")
 # Where a relative link of the backlog points to on GitHub; set by use_links before anything is written.
 LINKS = {"repo": "", "branch": "HEAD", "backlog": "docs/backlog", "numbers": {}}
@@ -471,13 +472,18 @@ def read_items(backlog):
     return items
 
 
+def heading_id(kind, ident):
+    """What opens the H1 of an item's file. An issue leaves it out: GitHub shows the number itself."""
+    return f"# Feature {base_id(ident)} — " if kind == "feature" else f"# {base_id(ident)} — "
+
+
 def title_of(kind, ident, item):
     if kind == "feature":
-        return f"Feature {ident}: {bk.strip_backticks(item['row'].get('Change name', ''))}"[:250]
+        return (bk.strip_backticks(item["row"].get("Change name", "")) or heading_id(kind, ident)[2:-3])[:250]
     first = item["text"].split("\n", 1)[0]
     m = re.match(r"^#\s+(?:\[?BUG-\d+\]?\s*[—–:-]\s*)?(.+)$", first)
     text = m.group(1) if m else item["row"].get("Summary", "")
-    return f"{base_id(ident)}: {text.strip()}"[:250]
+    return (text.strip() or base_id(ident))[:250]
 
 
 def state_of(item):
@@ -497,10 +503,14 @@ def render(kind, ident, item, marker=None):
     def out(text):
         return guard(link_refs(link_out(text, own), me))
 
+    text = item["text"]
+    if text.startswith(heading_id(kind, ident)):
+        text = "# " + NO_ID + text[len(heading_id(kind, ident)):]
+
     fields = [("Table", item["table"]), ("File", item["file"])] + list(item["row"].items())
     body = (f"<!-- backlog-kit:item {kind} {marker or origin(kind, item, ident)} -->\n| Field | Value |\n| --- | --- |\n"
             + "".join(f"| {k} | {v if k in ('Change name', PREVIOUS) else out(v)} |\n" for k, v in fields)
-            + f"{FIELDS_END}\n\n" + out(item["text"]) + "\n")
+            + f"{FIELDS_END}\n\n" + out(text) + "\n")
     if len(body) > BODY_LIMIT:
         raise SyncError(f"{kind} {ident}: its text is longer than a GitHub issue allows ({len(body)} > {BODY_LIMIT})")
     return (guard(title_of(kind, ident, item)), body) + state_of(item)
@@ -512,7 +522,7 @@ def plain(body):
     return FOOTER_RE.sub("", body.replace("\r\n", "\n")).rstrip("\n") + "\n"
 
 
-def parse_body(body):
+def parse_body(body, kind, ident):
     """The item an issue body describes, as read_items returns it."""
     head, sep, text = link_in(plain(body)).partition(FIELDS_END)
     if not sep:
@@ -522,8 +532,10 @@ def parse_body(body):
         cells = raw_cells(line)
         if cells:
             fields[cells[0]] = unguard(cells[1]) if len(cells) > 1 else ""
-    return {"table": fields.pop("Table"), "file": fields.pop("File", ""), "row": fields,
-            "text": unguard(text).strip("\n")}
+    text = unguard(text).strip("\n")
+    if text.startswith("# " + NO_ID):
+        text = heading_id(kind, ident) + text[len("# " + NO_ID):]
+    return {"table": fields.pop("Table"), "file": fields.pop("File", ""), "row": fields, "text": text}
 
 
 def digest(item):
@@ -648,7 +660,7 @@ def pull(root, cfg, force=False):
     items = {}
     for key, issue in issues.items():
         try:
-            items[key] = parse_body(issue["body"])
+            items[key] = parse_body(issue["body"], *key)
         except (SyncError, KeyError, IndexError) as e:
             raise SyncError(f"#{issue['number']} cannot be read: {e}")
         kind, ident = key
@@ -752,7 +764,7 @@ def push(root, cfg, dry_run=False, delay=1.0):
         for (kind, ident), item in changed.items():
             name, known, there = f"{kind} {ident}", state["items"].get(f"{kind} {ident}"), remote.get((kind, ident))
             if there and (not known or there["updated_at"] != known["updated_at"]):
-                if digest(parse_body(there["body"])) != digest(item):
+                if digest(parse_body(there["body"], kind, ident)) != digest(item):
                     out["conflicts"].append(f"{name}: #{there['number']} changed on GitHub since the last pull"
                                             if known else f"{name}: #{there['number']} was not pulled")
                     continue
