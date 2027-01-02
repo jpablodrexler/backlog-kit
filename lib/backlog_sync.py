@@ -520,7 +520,47 @@ def derive(kind, ident, fields, text):
     return file, {id_column(kind): cell, **fields}
 
 
-def render(kind, ident, item, marker=None, final=False):
+# An open bug's status is the issue's own: these labels for the two ways of closing it unfixed, and GitHub's
+# issue status for work under way. The row is not stored in the body.
+RESOLUTIONS = {"wontfix": "\U0001F6AB Won't fix", "cannot reproduce": "\u2753 Cannot reproduce"}
+OPEN_BUG, IN_PROGRESS = "\u2B1C Open", "\U0001F536 In Progress"
+
+
+def label_names(issue):
+    return [x["name"] if isinstance(x, dict) else x for x in issue.get("labels", [])]
+
+
+def started(issue):
+    """Whether the issue's status says that work is under way (`In progress`, `In review`)."""
+    return (issue.get("status") or {}).get("category") == "started"
+
+
+def status_from(issue):
+    """The Status cell of an open bug, from its issue."""
+    for label in label_names(issue):
+        if label in RESOLUTIONS:
+            return RESOLUTIONS[label]
+    return IN_PROGRESS if started(issue) and issue.get("state") == "open" else OPEN_BUG
+
+
+def marks(kind, item, issue):
+    """The labels and issue status to write so that `status_from` gives the item's Status: {} if they do."""
+    if kind != "bug":
+        return {}
+    status = item["row"].get("Status", "") if item["table"] == "open" else ""
+    have = label_names(issue)
+    wanted = [x for x in have if x not in RESOLUTIONS]
+    wanted += [label for label, cell in RESOLUTIONS.items() if cell.split(" ", 1)[1] in status]
+    out = {} if set(wanted) == set(have) else {"labels": wanted}
+    if "In Progress" in status:
+        if not started(issue):
+            out["status"] = "In progress"
+    elif item["table"] == "open" and state_of(item)[0] == "open" and started(issue):
+        out["status"] = "Backlog"
+    return out
+
+
+def render(kind, ident, item, marker=None, final=False, keep_status=False):
     """(title, body, state, state_reason) of the issue of an item. `final`: the item's id is its issue number,
     or is to be given by it, so the id and the file name are left out and worked out when read."""
     own = f"{DIRS[kind]}/{item['file']}" if item["file"] else ""
@@ -535,7 +575,10 @@ def render(kind, ident, item, marker=None, final=False):
 
     fields = [("Table", item["table"]), ("File", item["file"])] + list(item["row"].items())
     if final:
-        fields = [(k, v) for k, v in fields if k not in ("File", id_column(kind))]
+        dropped = ["File", id_column(kind)]
+        if kind == "bug" and item["table"] == "open" and not keep_status:
+            dropped.append("Status")
+        fields = [(k, v) for k, v in fields if k not in dropped]
     body = (f"<!-- backlog-kit:item {kind} {marker or origin(kind, item, ident)} -->\n| Field | Value |\n| --- | --- |\n"
             + "".join(f"| {k} | {v if k in ('Change name', PREVIOUS) else out(v)} |\n" for k, v in fields)
             + f"{FIELDS_END}\n\n" + out(text) + "\n")
@@ -656,6 +699,8 @@ def fetch(root, cfg):
         except (SyncError, KeyError, IndexError) as e:
             raise SyncError(f"#{issue['number']} cannot be read: {e}")
         kind, ident = key
+        if kind == "bug" and items[key]["table"] == "open" and not items[key]["row"].get("Status"):
+            items[key]["row"]["Status"] = status_from(issue)
         written = item_id(kind, items[key]["row"])
         if PLACEHOLDER_RE.match(written):                    # a save that stopped half way
             items[key] = renumber({(kind, written): items[key]}, {(kind, written): issue["number"]})[key]
@@ -750,18 +795,25 @@ def ensure_labels(repo):
         if len(batch) < 100:
             break
         page += 1
-    for name, color in (("feature", "1d76db"), ("bug", "d73a4a")):
+    for name, color in (("feature", "1d76db"), ("bug", "d73a4a"), ("wontfix", "ffffff"),
+                        ("cannot reproduce", "cfd3d7")):
         if name not in have:
             gh(["-X", "POST", f"repos/{repo}/labels"], {"name": name, "color": color})
 
 
-def write_issue(repo, number, kind, ident, item):
-    """Update the issue of an item; returns it."""
+def write_issue(repo, number, kind, ident, item, current):
+    """Update the issue of an item, `current` being the issue as it is; returns it."""
     title, body, state, reason = render(kind, ident, item, final=True)
     payload = {"title": title, "body": body, "state": state}
     if reason:
         payload["state_reason"] = reason
-    return gh(["-X", "PATCH", f"repos/{repo}/issues/{number}"], payload)
+    extra = marks(kind, item, current)
+    issue = gh(["-X", "PATCH", f"repos/{repo}/issues/{number}"], {**payload, **extra})
+    if extra.get("status") == "In progress" and not started(issue):
+        # A repository without issue statuses ignores the field: the row has to say it.
+        body = render(kind, ident, item, final=True, keep_status=True)[1]
+        issue = gh(["-X", "PATCH", f"repos/{repo}/issues/{number}"], {"body": body})
+    return issue
 
 
 def store(root, cfg, drafts, dry_run=False, delay=1.0):
@@ -796,11 +848,14 @@ def store(root, cfg, drafts, dry_run=False, delay=1.0):
     for kind, ident in new:
         title, body, _, _ = render(kind, ident, items[(kind, ident)], final=True)
         posted[(kind, ident)] = (title, body, "open")
-        issue = gh(["-X", "POST", f"repos/{repo}/issues"], {"title": title, "body": body, "labels": [kind]})
+        extra = marks(kind, items[(kind, ident)], {"labels": [kind]})
+        issue = gh(["-X", "POST", f"repos/{repo}/issues"],
+                   {"title": title, "body": body, "labels": [kind], **extra})
         time.sleep(delay)
         if issue.get("author_association") not in TRUSTED:
             raise SyncError(f"#{issue['number']} was created as {issue.get('author_association')}: it would be ignored")
         made[(kind, ident)] = issue["number"]
+        issues[(kind, ident)] = issue
         given = ident_of(kind, issue["number"])
         out["ids"][ident if kind == "bug" else f"feature {ident}"] = given
         out["created"].append(f"{kind} {given}")
@@ -808,11 +863,12 @@ def store(root, cfg, drafts, dry_run=False, delay=1.0):
         items = renumber(items, made)
     LINKS["numbers"] = {k: number_of(k[1]) for k in items}
     for (kind, ident) in changed:
-        number = made.get((kind, ident)) or issues[(kind, ident)]["number"]
+        current = issues[(kind, ident)]
+        number = made.get((kind, ident)) or current["number"]
         now = (kind, ident_of(kind, number))
         # A new item that names no other new one is already right as created.
-        if posted.get((kind, ident)) != render(*now, items[now], final=True)[:3]:
-            write_issue(repo, number, *now, items[now])
+        if posted.get((kind, ident)) != render(*now, items[now], final=True)[:3] or marks(kind, items[now], current):
+            write_issue(repo, number, *now, items[now], current)
             time.sleep(delay)
         if (kind, ident) not in made:
             out["updated"].append(f"{kind} {ident}")
@@ -1051,13 +1107,11 @@ def migrate(root, cfg, dry_run=False, delay=8.0):
         kind, ident = key[0], ident_of(key[0], remote[key]["number"])
         item, there = renamed[(kind, ident)], remote[key]
         wanted = render(kind, ident, item, marker=key[1], final=True)
-        if plain(there["body"]) == plain(wanted[1]) and there["state"] == wanted[2] and there["title"] == wanted[0]:
+        same = plain(there["body"]) == plain(wanted[1]) and there["state"] == wanted[2] and there["title"] == wanted[0]
+        if same and not marks(kind, item, there):
             out["unchanged"] += 1
             continue
-        payload = {"title": wanted[0], "body": wanted[1], "state": wanted[2]}
-        if wanted[3]:
-            payload["state_reason"] = wanted[3]
-        gh(["-X", "PATCH", f"repos/{repo}/issues/{there['number']}"], payload)
+        write_issue(repo, there["number"], kind, ident, item, there)
         out["updated"] += 1
         time.sleep(delay)
         print(f"id {n}/{len(order)} {kind} {key[1]} = {ident}", file=sys.stderr, flush=True)

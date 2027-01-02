@@ -31,6 +31,7 @@ Chosen per project, and then exclusive: the issues are the only source. A first 
 
 - **Scripts read issues into memory.** `backlog_kit.backlog_path` returns a folder that looks like the backlog but lives in memory, so ranking, status and forecast code is shared by both storages. A skill reads and writes through `backlog_sync.py` (`show`, `template`, `save`, `set`), told so by a paragraph in its `SKILL.md` and by `reference/backlog-storage.md`.
 - **The issue number is the id**, so two people planning at once cannot take the same one. A migrated item keeps its old id as `Previous id`, which commits and documents still use.
+- **An open bug's status is GitHub's, not a row**: the issue status for `In progress`, a label for `Won't fix` and for `Cannot reproduce`. A repository without issue statuses keeps the row.
 - **An issue stores no id and no file name**: both follow from its number, so titles and headings carry none either, and a new item is written once unless it names another new one.
 - **A changed issue is not overwritten:** a draft records the issue's version, and `save` reports a conflict.
 - **Issue text is untrusted until the author is checked:** only issues opened by an owner, member or collaborator are read, and `@` names and `#` numbers are stored so that they notify and link nobody by accident.

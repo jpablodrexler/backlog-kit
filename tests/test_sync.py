@@ -66,12 +66,24 @@ class FakeGitHub:
             return found[(page - 1) * 100:page * 100]
         if method == "POST":
             n = len(self.issues) + 101
-            self.issues[n] = {"number": n, "state": "open", "author_association": "OWNER", **payload}
+            self.issues[n] = {"number": n, "state": "open", "author_association": "OWNER"}
+            self.apply(n, payload)
         else:
             n = int(url.rsplit("/", 1)[1])
-            self.issues[n].update(payload)
+            self.apply(n, payload)
         self.issues[n]["updated_at"] = str(self.clock)
         return dict(self.issues[n])
+
+
+    statuses = True                                  # False: a repository without issue statuses
+
+    def apply(self, n, payload):
+        payload = dict(payload)
+        status = payload.pop("status", None)
+        self.issues[n].update(payload)
+        if status and self.statuses:
+            category = "started" if status == "In progress" else "backlog"
+            self.issues[n]["status"] = {"name": status, "category": category}
 
 
 def said(items):
@@ -366,6 +378,37 @@ class SyncTest(unittest.TestCase):
         item = self.read()[("feature", str(number))]
         self.assertEqual((item["row"]["#"], item["file"]), (str(number), f"{number}-lone.md"))
         self.assertTrue(item["text"].startswith(f"# Feature {number} — lone"))
+
+    def bug(self):
+        """(number, id) of the migrated Won't fix bug."""
+        bs.migrate(self.root, self.cfg, delay=0)
+        number = self.issue("BUG-002")["number"]
+        return number, f"BUG-{number}"
+
+    def status(self, ident):
+        return self.read()[("bug", ident)]["row"]["Status"]
+
+    def test_the_status_of_an_open_bug_is_its_labels_and_issue_status(self):
+        number, ident = self.bug()
+        issue = self.hub.issues[number]
+        self.assertNotIn("| Status |", issue["body"])
+        self.assertIn("wontfix", issue["labels"])
+        for value, labels, status in (("\u2753 Cannot reproduce", ["bug", "cannot reproduce"], None),
+                                      ("\U0001F536 In Progress", ["bug"], "In progress"),
+                                      ("\u2B1C Open", ["bug"], "Backlog")):
+            bs.edit(self.root, self.cfg, ident, values=[f"Status={value}"], delay=0)
+            issue = self.hub.issues[number]
+            self.assertEqual((sorted(issue["labels"]), self.status(ident)), (labels, value))
+            if status:
+                self.assertEqual(issue["status"]["name"], status)
+        self.assertEqual(issue["state"], "open")
+
+    def test_without_issue_statuses_the_row_keeps_in_progress(self):
+        number, ident = self.bug()
+        self.hub.statuses = False
+        bs.edit(self.root, self.cfg, ident, values=["Status=\U0001F536 In Progress"], delay=0)
+        self.assertIn("| Status | \U0001F536 In Progress |", self.hub.issues[number]["body"])
+        self.assertEqual(self.status(ident), "\U0001F536 In Progress")
 
     def test_the_view_reads_issues_and_never_the_files_on_disk(self):
         bs.migrate(self.root, self.cfg, delay=0)
