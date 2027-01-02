@@ -13,9 +13,9 @@ PLANNED = """# Planned Features
 
 ## Feature List
 
-| # | Change name | Priority | Summary | Brief |
-| - | --- | --- | --- | --- |
-| 2 | `two` | P1 | Uses a \\| pipe, see #7 and @someone. | [brief](features/002-two.md) |
+| # | Change name | Priority | Implementation | Summary | Brief |
+| - | --- | --- | --- | --- | --- |
+| 2 | `two` | P1 | ⬜ Pending | Uses a \\| pipe, see #7 and @someone. | [brief](features/002-two.md) |
 
 ## Column legend
 
@@ -409,6 +409,24 @@ class SyncTest(unittest.TestCase):
         bs.edit(self.root, self.cfg, ident, values=["Status=\U0001F536 In Progress"], delay=0)
         self.assertIn("| Status | \U0001F536 In Progress |", self.hub.issues[number]["body"])
         self.assertEqual(self.status(ident), "\U0001F536 In Progress")
+
+    def test_the_implementation_of_a_planned_feature_is_its_issue_status(self):
+        bs.migrate(self.root, self.cfg, delay=0)
+        number = self.issue("Feature 2")["number"]
+        value = lambda: self.read()[("feature", str(number))]["row"]["Implementation"]
+        self.assertNotIn("| Implementation |", self.hub.issues[number]["body"])
+        self.assertEqual(value(), "\u2B1C Pending")
+        for written, status in (("\U0001F504 In progress", "In progress"), ("\u2B1C Pending", "Backlog"),
+                                ("\U0001F536 In Progress", "In progress")):
+            bs.edit(self.root, self.cfg, str(number), values=[f"Implementation={written}"], delay=0)
+            self.assertEqual(self.hub.issues[number]["status"]["name"], status)
+        self.assertEqual(value(), "\U0001F536 In Progress")
+
+    def test_a_status_the_issue_cannot_say_keeps_its_row(self):
+        bs.migrate(self.root, self.cfg, delay=0)
+        number = self.issue("Feature 2")["number"]
+        bs.edit(self.root, self.cfg, str(number), values=["Implementation=\u2705 Implemented"], delay=0)
+        self.assertIn("| Implementation | \u2705 Implemented |", self.hub.issues[number]["body"])
 
     def test_the_view_reads_issues_and_never_the_files_on_disk(self):
         bs.migrate(self.root, self.cfg, delay=0)

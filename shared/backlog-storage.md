@@ -28,7 +28,9 @@ A draft is a temporary file **outside the repository** (the scratchpad or a temp
 
 The title is the change name (a feature) or the summary (a bug), without the id. The body starts with a table of the row's cells, followed by the brief or the details text.
 
-An open bug's Status is not in it either: work under way is the issue's `In progress` status, `Won't fix` and `Cannot reproduce` are the labels `wontfix` and `cannot reproduce` (closed as not planned), and anything else is `Open`. Set it with `SYNC set`, or on GitHub.
+Neither is the status of a pending item (a feature's `Implementation`, an open bug's `Status`): work under way is the issue's `In progress` status, and anything not started is `Pending` or `Open`.
+
+A bug's `Won't fix` and `Cannot reproduce` are the labels `wontfix` and `cannot reproduce`, closed as not planned. Set a status with `SYNC set`, or on GitHub.
 
 The id and the file name are not in that table: they follow from the issue number (and a feature's change name), and `show` fills them in. Open items are open issues; implemented and fixed ones are closed as completed, and `Won't fix` or `Cannot reproduce` ones as not planned. Do not edit the marker comments in the body: they are how the scripts recognise the item.
 

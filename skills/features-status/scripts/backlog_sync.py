@@ -521,10 +521,12 @@ def derive(kind, ident, fields, text):
     return file, {id_column(kind): cell, **fields}
 
 
-# An open bug's status is the issue's own: these labels for the two ways of closing it unfixed, and GitHub's
-# issue status for work under way. The row is not stored in the body.
+# The status of a pending item is the issue's own, not a row of its body: GitHub's issue status for work under
+# way, and for a bug closed unfixed these labels.
 RESOLUTIONS = {"wontfix": "\U0001F6AB Won't fix", "cannot reproduce": "\u2753 Cannot reproduce"}
-OPEN_BUG, IN_PROGRESS = "\u2B1C Open", "\U0001F536 In Progress"
+# kind: (the table of pending items, its status column, the value of an item nobody has started)
+STATUS = {"feature": ("planned", "Implementation", "\u2B1C Pending"), "bug": ("open", "Status", "\u2B1C Open")}
+IN_PROGRESS = "\U0001F536 In Progress"
 
 
 def label_names(issue):
@@ -536,27 +538,46 @@ def started(issue):
     return (issue.get("status") or {}).get("category") == "started"
 
 
-def status_from(issue):
-    """The Status cell of an open bug, from its issue."""
-    for label in label_names(issue):
-        if label in RESOLUTIONS:
-            return RESOLUTIONS[label]
-    return IN_PROGRESS if started(issue) and issue.get("state") == "open" else OPEN_BUG
+def pending(kind, item):
+    return item["table"] == STATUS[kind][0]
+
+
+def in_progress(value):
+    return "in progress" in value.lower()
+
+
+def resolution(value):
+    """The label that says a bug's Status, or None."""
+    return next((label for label, cell in RESOLUTIONS.items() if cell.split(" ", 1)[1] in value), None)
+
+
+def said_by_issue(kind, value):
+    """Whether the issue itself can say this status. Any other value keeps its row."""
+    return value.strip() in ("", STATUS[kind][2]) or in_progress(value) or (kind == "bug" and bool(resolution(value)))
+
+
+def status_from(kind, issue):
+    """The status cell of a pending item, from its issue."""
+    if kind == "bug":
+        for label in label_names(issue):
+            if label in RESOLUTIONS:
+                return RESOLUTIONS[label]
+    return IN_PROGRESS if started(issue) and issue.get("state") == "open" else STATUS[kind][2]
 
 
 def marks(kind, item, issue):
-    """The labels and issue status to write so that `status_from` gives the item's Status: {} if they do."""
-    if kind != "bug":
-        return {}
-    status = item["row"].get("Status", "") if item["table"] == "open" else ""
-    have = label_names(issue)
-    wanted = [x for x in have if x not in RESOLUTIONS]
-    wanted += [label for label, cell in RESOLUTIONS.items() if cell.split(" ", 1)[1] in status]
-    out = {} if set(wanted) == set(have) else {"labels": wanted}
-    if "In Progress" in status:
+    """The labels and issue status to write so that `status_from` gives the item's status: {} if they do."""
+    value = item["row"].get(STATUS[kind][1], "") if pending(kind, item) else ""
+    out = {}
+    if kind == "bug":
+        have = label_names(issue)
+        wanted = [x for x in have if x not in RESOLUTIONS] + ([resolution(value)] if resolution(value) else [])
+        if set(wanted) != set(have):
+            out["labels"] = wanted
+    if in_progress(value):
         if not started(issue):
             out["status"] = "In progress"
-    elif item["table"] == "open" and state_of(item)[0] == "open" and started(issue):
+    elif pending(kind, item) and said_by_issue(kind, value) and state_of(item)[0] == "open" and started(issue):
         out["status"] = "Backlog"
     return out
 
@@ -577,8 +598,9 @@ def render(kind, ident, item, marker=None, final=False, keep_status=False):
     fields = [("Table", item["table"]), ("File", item["file"])] + list(item["row"].items())
     if final:
         dropped = ["File", id_column(kind)]
-        if kind == "bug" and item["table"] == "open" and not keep_status:
-            dropped.append("Status")
+        column = STATUS[kind][1]
+        if pending(kind, item) and said_by_issue(kind, item["row"].get(column, "")) and not keep_status:
+            dropped.append(column)
         fields = [(k, v) for k, v in fields if k not in dropped]
     body = (f"<!-- backlog-kit:item {kind} {marker or origin(kind, item, ident)} -->\n| Field | Value |\n| --- | --- |\n"
             + "".join(f"| {k} | {v if k in ('Change name', PREVIOUS) else out(v)} |\n" for k, v in fields)
@@ -700,8 +722,9 @@ def fetch(root, cfg):
         except (SyncError, KeyError, IndexError) as e:
             raise SyncError(f"#{issue['number']} cannot be read: {e}")
         kind, ident = key
-        if kind == "bug" and items[key]["table"] == "open" and not items[key]["row"].get("Status"):
-            items[key]["row"]["Status"] = status_from(issue)
+        column = STATUS[kind][1]
+        if pending(kind, items[key]) and not items[key]["row"].get(column):
+            items[key]["row"][column] = status_from(kind, issue)
         written = item_id(kind, items[key]["row"])
         if PLACEHOLDER_RE.match(written):                    # a save that stopped half way
             items[key] = renumber({(kind, written): items[key]}, {(kind, written): issue["number"]})[key]
