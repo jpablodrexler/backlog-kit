@@ -18,6 +18,8 @@ metadata:
   author: Juan Pablo Drexler
 ---
 
+**Backlog storage.** If `.backlog-kit.toml` sets `[backlog] storage = "github"`, the backlog is the GitHub issues, not markdown files: wherever this skill says to read or write a backlog file, do what `reference/backlog-storage.md` says instead. Otherwise skip this: the backlog is the markdown files.
+
 Add a new bug row to `<backlog>/bugs-open.md` and create its details
 file `<backlog>/bugs/BUG-NNN.md`, drafted from the user's report and
 confirmed before writing. This is the bug family's analogue of

@@ -1,6 +1,6 @@
 # Installing backlog-kit
 
-Requirements: Claude Code, Python 3.11+ on `PATH` as `python3`, git.
+Requirements: Claude Code, Python 3.11+ on `PATH` as `python3`, git. A backlog in GitHub issues also needs the `gh` CLI.
 
 ## Option A: Claude Code plugin (recommended)
 
@@ -40,10 +40,11 @@ The notes folder is `$BRAIN_DIR`, otherwise `~/brain`. On Windows run the script
 Nothing needs configuring. A `.backlog-kit.toml` at the repo root changes the defaults; copy [`backlog-kit.example.toml`](backlog-kit.example.toml) and keep only what you change:
 
 - `[paths] backlog_dir` — the backlog folder (default `docs/backlog`).
+- `[backlog]` — `storage` is `files` (default: markdown in the backlog folder) or `github` (one issue per feature and per bug, no backlog files); `repo` (`owner/name`) defaults to the origin remote. See [backlog storage](shared/backlog-storage.md).
 - `[git]` — the long-lived branches `gitflow`, `feature-development` and `bug-fix` work against. `integration_branch` (default `develop`) is where topic branches start and where their PRs go; `production_branch` (default `main`) receives releases and hotfixes and gets the version tag. Set both to the same branch (for example `main`) for trunk-based development: a release then opens one PR instead of two, and the `develop` branch is never created. `host` (`auto`, `github`, `gitlab` or `other`; default `auto`) says where the PRs are opened: `auto` reads the origin URL, so set it explicitly for a self-hosted GitHub or GitLab. GitHub uses `gh` or the GitHub MCP tools, GitLab uses `glab`; on `other` hosts `gitflow` prints the PR text and the push command for you.
 - `[cycles]` — `weeks` (default `2`) is the length of a cycle for `backlog-forecast` and `backlog-cycle`.
 - `[viewports]` — the devices of the UI viewport check.
 
 ## After installing
 
-Ask Claude to plan your first feature or file a bug; the backlog files are created on first use. Check: "show feature status" should report an empty backlog without errors.
+Ask Claude to plan your first feature or file a bug; the backlog files are created on first use (with GitHub issues, the first item creates the first issue). Check: "show feature status" should report an empty backlog without errors.

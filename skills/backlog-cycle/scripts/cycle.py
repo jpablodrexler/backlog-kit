@@ -59,7 +59,7 @@ def plan(root, args, today):
     h = bh.load_history(root, today)
     if not h["plan_ok"]:
         fail("features-planned.md is missing or has no `## Feature List` table.")
-    items = bf.ordered_pending(h, bk.read_lines(Path(root) / h["backlog"] / "features-planned.md") or [])
+    items = bf.ordered_pending(h, bk.read_lines(bk.backlog_path(root) / "features-planned.md") or [])
     cap = result["capacity"]
     if args.features:
         wanted = [int(x) for x in args.features.split(",") if x.strip().isdigit()]

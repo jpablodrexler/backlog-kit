@@ -78,7 +78,7 @@ def classify(issue):
 
 
 def plan(root, issues, limit):
-    backlog = Path(root) / bk.load_config(root)["paths"]["backlog_dir"].strip("/")
+    backlog = bk.backlog_path(root)
     briefs = imported_urls(backlog)
     importable, skipped = [], []
     for raw in issues:

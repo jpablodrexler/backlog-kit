@@ -32,4 +32,11 @@ desktop = "1920x1080"
 # Priorities (P0-P3), efforts (story points 1/2/3/5/8/13), severities (S1-S4), the bug id prefix (BUG), the Schema Change
 # column, the branch prefixes (feature/, fix/, ...) and OpenSpec's location (openspec/changes) are
 # fixed, as in the projects the kit comes from; the Area and Environment values are whatever the legend
-# of your backlog files says.
+# of your backlog files says (with GitHub issues, whatever your other items use).
+
+[backlog]
+# Where the backlog lives. "files" (the default): committed markdown in backlog_dir. "github": one issue per
+# feature (label `feature`) and per bug (label `bug`), and no backlog files: the skills read and write the
+# issues. Needs the `gh` CLI. See shared/backlog-storage.md (moving a file backlog over is described there).
+storage = "files"
+# repo = "owner/name"               # default: the origin remote

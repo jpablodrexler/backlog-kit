@@ -9,6 +9,8 @@ metadata:
   author: Juan Pablo Drexler
 ---
 
+**Backlog storage.** If `.backlog-kit.toml` sets `[backlog] storage = "github"`, the backlog is the GitHub issues, not markdown files: where this skill says to read a backlog table or brief, run the `features-status` skill's `scripts/backlog_sync.py show <repo-root> planned implemented` (or `show <repo-root> <id>...` for briefs) and never open backlog files. Otherwise the backlog is the markdown files.
+
 # Product Scope Roaster
 
 Read the project's shipped and planned feature scope the way a senior product owner would: someone who has never opened the codebase and does not care how hard a feature was to build. That person cares about one thing: does using this product feel coherent, or does it feel like a pile of individually reasonable features that nobody stepped back and looked at together? This skill is that step back. It is not supposed to feel good. A review that mostly says "looks fine" has probably pulled its punches, not found a clean product.

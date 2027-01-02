@@ -57,7 +57,7 @@ def collect_numbers_and_names(path):
 def collect_file_numbers_and_names(features_dir):
     """Numbers/names from <backlog>/features/NNN-<change-name>.md filenames."""
     numbers, names = [], []
-    d = Path(features_dir)
+    d = features_dir
     if not d.is_dir():
         return numbers, names
     for f in d.glob("*.md"):
@@ -75,7 +75,7 @@ def main():
     args = ap.parse_args()
 
     root = Path(args.repo_root)
-    backlog = root / bk.load_config(root)["paths"]["backlog_dir"].strip("/")
+    backlog = bk.backlog_path(root)
     planned = backlog / "features-planned.md"
     implemented = backlog / "features-implemented.md"
 
@@ -86,6 +86,11 @@ def main():
 
     all_numbers = nums_p + nums_i + nums_f
     next_number = (max(all_numbers) + 1) if all_numbers else 1
+    if bk.load_config(root)["backlog"]["storage"] == "github":        # GitHub gives the number, at `push`
+        texts = [p.name for p in (backlog / "features").glob("*.md")] if (backlog / "features").is_dir() else []
+        texts += [f"| {c} |" for f in (planned, implemented) if f.is_file()
+                  for c in re.findall(r"(?m)^\|\s*(new\d*)\b", f.read_text(encoding="utf-8"))]
+        next_number = bk.placeholder(texts)
 
     result = {"next_number": next_number}
 

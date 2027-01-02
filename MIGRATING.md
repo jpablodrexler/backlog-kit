@@ -16,7 +16,7 @@ Run these from a clean working tree, on a branch.
 
 1. **Look first:** `python3 /path/to/backlog-kit/tools/migrate_check.py <repo>` lists the project skills to delete, the files that still mention them, the `.backlog-kit.toml` you need (if any), whether OpenSpec is there, and whether the integration branch (`develop`, or `[git] integration_branch`) already has the kit's skills.
 2. **Optional project checks.** Put the checklists your extras should use into sections of your docs (see [docs/extras.md](docs/extras.md)), or start with none: the extras then work from `CLAUDE.md` and your docs.
-3. **Settings, if you need any.** `.backlog-kit.toml` is optional: the backlog folder (default `docs/backlog`), the long-lived branches (`[git]`: `integration_branch` default `develop`, `production_branch` default `main`, and the PR `host`; set both branches to `main` if you work trunk-based) and the viewport check devices. See `backlog-kit.example.toml` and [INSTALL.md](INSTALL.md).
+3. **Settings, if you need any.** `.backlog-kit.toml` is optional: where the backlog is kept (`[backlog] storage`: files, the default, or [GitHub issues](shared/backlog-storage.md#moving-a-project-from-files-to-issues)), the backlog folder (default `docs/backlog`), the long-lived branches (`[git]`: `integration_branch` default `develop`, `production_branch` default `main`, and the PR `host`; set both branches to `main` if you work trunk-based) and the viewport check devices. See `backlog-kit.example.toml` and [INSTALL.md](INSTALL.md).
 4. **Delete the project skills, then install the kit's.**
    ```
    git rm -r .claude/skills/<each skill from step 1>

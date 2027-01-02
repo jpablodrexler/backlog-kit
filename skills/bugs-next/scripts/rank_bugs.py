@@ -94,7 +94,7 @@ def parse_fix_order(lines):
 
 def read_bug_file(root, backlog, bug_id):
     """Return the text of <backlog>/bugs/BUG-NNN.md, or None if missing."""
-    p = root / backlog / "bugs" / f"{bug_id}.md"
+    p = bk.backlog_path(root) / "bugs" / f"{bug_id}.md"
     if not p.is_file():
         return None
     return p.read_text(encoding="utf-8")
@@ -109,7 +109,7 @@ def main():
 
     root = Path(args.repo_root)
     backlog = bk.load_config(root)["paths"]["backlog_dir"].strip("/")
-    open_path = root / backlog / "bugs-open.md"
+    open_path = bk.backlog_path(root) / "bugs-open.md"
     if not open_path.exists():
         print(json.dumps({"error": "bugs-open.md not found"}))
         return

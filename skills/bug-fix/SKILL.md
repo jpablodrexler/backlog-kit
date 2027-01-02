@@ -19,6 +19,8 @@ metadata:
   author: Juan Pablo Drexler
 ---
 
+**Backlog storage.** If `.backlog-kit.toml` sets `[backlog] storage = "github"`, the backlog is the GitHub issues, not markdown files: wherever this skill says to read or write a backlog file, do what `reference/backlog-storage.md` says instead. Otherwise skip this: the backlog is the markdown files.
+
 Orchestrate one bug fix from selection to close, using dedicated subagents
 per phase. This is a leaner cousin of `feature-development`: no SDD
 artifacts, no `openspec-*`, no `spec-compliance-check` — but the same

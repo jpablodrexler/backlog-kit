@@ -9,6 +9,8 @@ metadata:
   author: Juan Pablo Drexler
 ---
 
+**Backlog storage.** If `.backlog-kit.toml` sets `[backlog] storage = "github"`, the backlog is the GitHub issues, not markdown files: wherever this skill says to read or write a backlog file, do what `reference/backlog-storage.md` says instead. Otherwise skip this: the backlog is the markdown files.
+
 Recommend the next feature to implement and return the confirmed change name to the caller.
 
 `<backlog>` is `docs/backlog` and `<explorations>` is `docs/explorations`, unless `.backlog-kit.toml` sets `[paths] backlog_dir` / `explorations_dir`.

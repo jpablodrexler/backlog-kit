@@ -2,7 +2,13 @@
 
 Versions follow the plugin version in `.claude-plugin/plugin.json`. Design notes behind each change are in [DESIGN.md](DESIGN.md).
 
-## Unreleased
+## 0.13.0
+- **The backlog can be kept in GitHub issues (`[backlog] storage = "github"`, per project):** one issue per feature (label `feature`) and per bug (label `bug`); finished items are closed. The issues are then the only backlog: there are no backlog files. The scripts read the issues into memory, and `backlog_sync.py` (`show`, `template`, `save`, `set`) reads and changes them; with the default `files` storage the skills read and write markdown as before. An item's id is its issue number (a new item is `new` until `save`; migrated ones keep the old id as `Previous id`). Dependencies and the recommended order are sections of each item (`## Dependencies`, `## Order`). `backlog_sync.py migrate` moves a file backlog over. Needs the `gh` CLI. The default, `files`, is unchanged.
+- **Links a network proxy put in code are read as links** (GitHub storage).
+- **No row of an issue repeats what the issue says** (GitHub storage): the table follows from open or closed, and a feature's change name is its title. Closing an issue as completed therefore archives the item.
+- **A pending item's status is not a row of its issue** (GitHub storage): `In progress` is the issue's own status, a bug's `Won't fix` and `Cannot reproduce` are labels.
+- **An issue stores no id or file name** (GitHub storage): both are worked out when it is read, and a new item takes one write unless it names another new item. Issues written earlier keep those two rows until something rewrites them.
+- **Documentation for the GitHub storage:** README, INSTALL, MIGRATING, DESIGN, SECURITY, CONTRIBUTING, the conventions, the example config and the storage guide (which now describes an issue and lists the column values).
 - **Batch branch names keep today's date (`features-batch-development`, `bugs-batch-fix`):** when the default `feature/batch-<date>` or `fix/bug-batch-<date>` is taken, the next free `-2`, `-3` suffix is used; the date is never moved to get a free name.
 - **Review gate: no self-review (`shared/review-gate.md`):** fixes made by any review subagent, the code reviewer included, are checked by a new one (G5), and the orchestrator no longer runs a failed review inline: the gate ends `REVIEW_BLOCKED` and waits. Costs one more review pass when a reviewer fixes something. Vendored into `feature-development` and `bug-fix`.
 - **Personal brain: opt-in git sync (`install.sh --git-sync <url>`):** `brain.py sync` commits, merges and pushes a brain that is a private git repository. It runs from a SessionStart hook and after notes are saved. Off unless enabled per machine; conflicts are left for resolution, never discarded.

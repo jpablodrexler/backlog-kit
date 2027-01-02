@@ -96,8 +96,8 @@ def main():
     root = Path(args.repo_root)
     global BACKLOG
     BACKLOG = bk.load_config(root)["paths"]["backlog_dir"].strip("/")
-    open_path = root / BACKLOG / "bugs-open.md"
-    fixed_path = root / BACKLOG / "bugs-fixed.md"
+    open_path = bk.backlog_path(root) / "bugs-open.md"
+    fixed_path = bk.backlog_path(root) / "bugs-fixed.md"
 
     result = {
         "open_available": False,
@@ -205,7 +205,7 @@ def main():
             seen[bug_id] = seen.get(bug_id, 0) + 1
     result["duplicate_ids"] = sorted([b for b, c in seen.items() if c > 1])
 
-    bugs_dir = root / BACKLOG / "bugs"
+    bugs_dir = bk.backlog_path(root) / "bugs"
     all_row_ids = {i for i in open_ids if i} | fixed_ids
     closed_open_ids = {r.get("Bug ID", "").strip() for r in open_rows
                        if "Won" in r.get("Status", "") or "Cannot reproduce" in r.get("Status", "")}
