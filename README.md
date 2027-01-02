@@ -35,11 +35,11 @@ The kit was extracted from two of its author's projects and runs on both. One of
 
 A snapshot from November 2026 (`develop` branch, counted by `features-status` and `bugs-status`): 82 features (49 implemented, 33 planned, 107 story points still to do) and 8 open bugs. The links below show the current state.
 
-It doubles as a worked example, so you can see what the files look like before installing anything:
+It doubles as a worked example, so you can see what a backlog looks like before installing anything:
 
-- [`JPPhotoManagerWeb/docs/backlog/`](https://github.com/jpablodrexler/jp-photo-manager/tree/develop/JPPhotoManagerWeb/docs/backlog): the planned and implemented tables, the open bugs, one brief per item, [`definition-of-done.md`](https://github.com/jpablodrexler/jp-photo-manager/blob/develop/JPPhotoManagerWeb/docs/backlog/definition-of-done.md) and [`estimation-anchors.md`](https://github.com/jpablodrexler/jp-photo-manager/blob/develop/JPPhotoManagerWeb/docs/backlog/estimation-anchors.md).
-- [A feature brief](https://github.com/jpablodrexler/jp-photo-manager/blob/develop/JPPhotoManagerWeb/docs/backlog/features/005-refresh-token.md): a user story with acceptance criteria, the text `feature-development` builds from.
-- [`.backlog-kit.toml`](https://github.com/jpablodrexler/jp-photo-manager/blob/develop/.backlog-kit.toml): the one setting this project needs, where its backlog lives.
+- [Its features](https://github.com/jpablodrexler/jp-photo-manager/issues?q=is%3Aissue+label%3Afeature) and [bugs](https://github.com/jpablodrexler/jp-photo-manager/issues?q=is%3Aissue+label%3Abug): kept in GitHub issues, one per item, closed when finished. [`definition-of-done.md`](https://github.com/jpablodrexler/jp-photo-manager/blob/develop/JPPhotoManagerWeb/docs/backlog/definition-of-done.md) and [`estimation-anchors.md`](https://github.com/jpablodrexler/jp-photo-manager/blob/develop/JPPhotoManagerWeb/docs/backlog/estimation-anchors.md) stay files.
+- [A feature brief](https://github.com/jpablodrexler/jp-photo-manager/issues/312): a user story with acceptance criteria, the text `feature-development` builds from.
+- [`.backlog-kit.toml`](https://github.com/jpablodrexler/jp-photo-manager/blob/develop/.backlog-kit.toml): this project's settings, including where its backlog lives.
 - [`.claude/skills/`](https://github.com/jpablodrexler/jp-photo-manager/tree/develop/.claude/skills): the kit's skills as installed by copy (`tools/install.py`), next to the project's own stack skills.
 
 ## Why this and not something else
