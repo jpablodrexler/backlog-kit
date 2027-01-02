@@ -139,6 +139,22 @@ class SyncTest(unittest.TestCase):
         self.assertIn("`@if`", body)
         self.assertIn("@Component #4", body)
 
+    def test_links_work_from_the_issue_page(self):
+        path = self.b / "features-implemented.md"
+        path.write_text(path.read_text().replace("(features/001-one.md) ·",
+                                                 "(features/001-one.md) · [spec](../../openspec/p.md) ·"))
+        brief = self.b / "features/001-one.md"
+        brief.write_text("# Feature 1 — one\n\nSee [two](002-x.md), [bug](../bugs/BUG-001.md) and "
+                         "[two](features/002-two.md).\n")
+        before = (path.read_text(), brief.read_text())
+        bs.migrate(self.root, self.cfg, delay=0)
+        body = self.issue("Feature 1")["body"]
+        self.assertIn("brief<!--bk-link:features/001-one.md-->", body)
+        self.assertIn("[spec](https://github.com/o/r/blob/develop/openspec/p.md#bk:../../openspec/p.md)", body)
+        self.assertIn("issues?q=in%3Atitle+%22Feature+2%3A%22#bk:features/002-two.md", body)
+        bs.pull(self.root, self.cfg, force=True)
+        self.assertEqual((path.read_text(), brief.read_text()), before)
+
     def test_push_closes_an_archived_feature_and_creates_a_new_bug(self):
         bs.migrate(self.root, self.cfg, delay=0)
         bs.pull(self.root, self.cfg)
